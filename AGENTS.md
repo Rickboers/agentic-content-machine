@@ -16,7 +16,7 @@ DATA_DIR=./demo-data npm run seed:demo   # made-up demo data in a fresh folder
 
 | Path | What |
 | --- | --- |
-| `app/(app)/` | Signed-in pages: Home, Videos, a video, Feed, Growth, Settings. Thin server components; the UI is in `components/`. |
+| `app/(app)/` | Signed-in pages: Home, Videos, a video, Feed, Growth, Settings. Static shells (the UI is in `components/`); `proxy.ts` sends visitors without a session to sign in. |
 | `app/login/` | Sign-in, and choosing the password on first run. |
 | `app/api/` | JSON routes. Every route is wrapped in `api()` from `lib/server/api.ts` (auth, errors, JSON). |
 | `app/api/mcp/route.ts` | The MCP server (Streamable HTTP, JSON responses). Its tools are in `lib/server/tools.ts`. |
@@ -44,6 +44,7 @@ DATA_DIR=./demo-data npm run seed:demo   # made-up demo data in a fresh folder
 - **Secrets:** never commit keys, tokens, personal data or real account names. Use `.env` (ignored) and made-up examples.
 - **Design:** Apple-like and calm. Use the tokens in `app/globals.css` (one blue accent, system font, grouped lists, `panel`, `group-list`), sentence case, no uppercase labels, an icon and a word on main buttons, 44px touch targets, no horizontal scroll at 375px, light and dark both checked.
 - **Client code** reads data with `useApi` and changes it with `request`/`act` from `lib/client.ts`.
+- **Speed:** pages and layouts stay static: never read the database, cookies or `searchParams` in them (that makes every navigation wait on the server); read query values with `useQueryParam` and update the address with `history.replaceState`. Data comes from the API through `useApi`, which keeps answers on the device; anything you type into (a script, captions) must never be seeded from a saved copy. Show changes optimistically, then confirm.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
