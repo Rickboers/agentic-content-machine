@@ -24,7 +24,24 @@ async function download(url: string): Promise<{ data: Buffer; type: string } | n
 const triedAvatars = new Set<string>();
 const ext = (type: string) => ({ "image/png": "png", "image/webp": "webp" })[type] ?? "jpg";
 
+let running = false;
+/** Keep pictures soon after a check, without waiting for the next job tick. */
+export function keepPicturesSoon() {
+  if (running) return;
+  setTimeout(() => void keepPictures().catch(() => null), 500);
+}
+
 export async function keepPictures(limit = 20) {
+  if (running) return 0;
+  running = true;
+  try {
+    return await keep(limit);
+  } finally {
+    running = false;
+  }
+}
+
+async function keep(limit: number) {
   let kept = 0;
   const posts = all<{ id: string; thumbnail_url: string }>(
     `SELECT id, thumbnail_url FROM posts WHERE thumb_key IS NULL AND thumbnail_url IS NOT NULL

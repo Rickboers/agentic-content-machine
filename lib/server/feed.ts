@@ -104,6 +104,9 @@ export async function refreshCreator(id: string) {
        name = COALESCE(?, name), avatar_url = COALESCE(?, avatar_url) WHERE id = ?`,
       Date.now(), r.channelId ?? null, r.profile?.name ?? null, r.profile?.avatar ?? null, c.id,
     );
+    // Instagram and TikTok pictures expire (and Instagram blocks showing them
+    // from other sites), so copies are kept right away.
+    void import("./thumbs").then((m) => m.keepPicturesSoon());
     return { added };
   } catch (e) {
     run("UPDATE creators SET checked_at = ?, error = ? WHERE id = ?", Date.now(), e instanceof Error ? e.message : String(e), c.id);

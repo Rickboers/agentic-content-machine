@@ -77,11 +77,13 @@ Step-by-step instructions, phone setup and push notification notes: [docs/privat
 
 Nothing is required to start: the board, scripts, edits, comments, packaging and goals all work with no keys. Keys unlock the parts that read the outside world.
 
-| Key | What it unlocks | Cost | Where |
-| --- | --- | --- | --- |
-| `TIKHUB_API_KEY` | Feed and Growth for Instagram, TikTok, YouTube and X (public numbers, no logins) | Pay as you go, about $0.001 per check; following 20 creators, checked twice a day, is roughly $1 to $4 a month | [tikhub.io](https://tikhub.io) |
-| `YOUTUBE_API_KEY` | YouTube in Feed and Growth, with likes and comments; used instead of TikHub for YouTube when set | Free (daily quota) | [Google Cloud console](https://console.cloud.google.com/apis/library/youtube.googleapis.com): enable YouTube Data API v3, create an API key |
-| `ANTHROPIC_API_KEY` | Built-in AI: three ideas every morning, script drafts and revisions | Pay per use, a few cents a day | [console.anthropic.com](https://console.anthropic.com) |
+**The one key most people need is TikHub.** It reads Feed and Growth for all four platforms. The rest are optional extras.
+
+| Key | Needed? | What it adds | Cost | Where |
+| --- | --- | --- | --- | --- |
+| `TIKHUB_API_KEY` | **Yes, for Feed and Growth** | Public posts, numbers and followers on Instagram, TikTok, YouTube and X. No logins to your accounts. | Pay as you go, about $0.001 per check; following 20 creators, checked twice a day, is roughly $1 to $4 a month | [tikhub.io](https://tikhub.io) |
+| `YOUTUBE_API_KEY` | Optional | Better YouTube numbers for free: exact dates for Shorts (TikHub can't date them) plus likes and comments. When set, YouTube uses it instead of TikHub. | Free | [Google Cloud console](https://console.cloud.google.com/apis/library/youtube.googleapis.com): enable YouTube Data API v3, create an API key |
+| `ANTHROPIC_API_KEY` | Optional | Built-in AI only: three ideas every morning and the "Draft with AI" button. Skip it if you use your own agent (Claude Code, ChatGPT, Cursor…) over MCP, or no AI. | Pay per use, a few cents a day | [console.anthropic.com](https://console.anthropic.com) |
 | `S3_*` (four values) | Keep media in an S3-compatible bucket (Cloudflare R2, B2, S3, MinIO) instead of on disk | Your bucket's price | Your provider |
 | `TS_AUTHKEY` | Only for the Tailscale sidecar | Free for personal use | [Tailscale admin](https://login.tailscale.com/admin/settings/keys) |
 

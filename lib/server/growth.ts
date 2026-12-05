@@ -56,6 +56,7 @@ export async function checkAccount(id: string) {
         a.id, calendarDay(Date.now(), timezone), r.profile.followers,
       );
     run("UPDATE accounts SET checked_at = ?, error = NULL, channel_id = COALESCE(?, channel_id) WHERE id = ?", Date.now(), r.channelId ?? null, a.id);
+    void import("./thumbs").then((m) => m.keepPicturesSoon());
     return { followers: r.profile?.followers ?? null };
   } catch (e) {
     run("UPDATE accounts SET checked_at = ?, error = ? WHERE id = ?", Date.now(), e instanceof Error ? e.message : String(e), a.id);

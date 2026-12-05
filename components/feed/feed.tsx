@@ -67,8 +67,8 @@ export function Feed() {
             <KeyRound className="size-5" />
           </span>
           <span className="flex-1">
-            <span className="block text-[15px] font-semibold">Connect a data source</span>
-            <span className="block text-[13px] text-muted-foreground">Add a TikHub key (all platforms) or a free YouTube key in Settings to read posts.</span>
+            <span className="block text-[15px] font-semibold">Add your TikHub key</span>
+            <span className="block text-[13px] text-muted-foreground">One key reads posts on Instagram, TikTok, YouTube and X. Add it in Settings.</span>
           </span>
         </Link>
       )}

@@ -72,7 +72,7 @@ export function Settings() {
 
       <Group id="keys" title="Data sources" foot="Keys are stored on your server only. A key set in the environment (.env) always wins and can't be changed here.">
         <KeyRow name="tikhub" label="TikHub" hint="Instagram, TikTok, YouTube, X. About $0.001 a check." state={data.keys.tikhub} onChange={() => mutate()} />
-        <KeyRow name="youtube" label="YouTube Data API" hint="Free. Used for YouTube when set." state={data.keys.youtube} onChange={() => mutate()} />
+        <KeyRow name="youtube" label="YouTube Data API (optional)" hint="Free. Exact dates for Shorts, plus likes and comments." state={data.keys.youtube} onChange={() => mutate()} />
         <Row label="Check Feed every">
           <Select value={String(s.feedRefreshHours)} onValueChange={(v) => patch({ feedRefreshHours: Number(v) })}>
             <SelectTrigger className="w-28" aria-label="Feed refresh">
@@ -91,7 +91,7 @@ export function Settings() {
       </Group>
 
       <Group title="AI" foot="Built-in AI uses your Anthropic key. Your own agents connect below instead, and don't need this.">
-        <KeyRow name="anthropic" label="Anthropic API key" hint="Ideas and script help." state={data.keys.anthropic} onChange={() => mutate()} />
+        <KeyRow name="anthropic" label="Anthropic API key (optional)" hint="Only for built-in ideas and Draft with AI." state={data.keys.anthropic} onChange={() => mutate()} />
         <Row label="3 ideas every morning">
           <Switch checked={s.ideas.enabled} onCheckedChange={(enabled) => patch({ ideas: { ...s.ideas, enabled } })} />
         </Row>
