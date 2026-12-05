@@ -135,16 +135,8 @@ function NavRow({ item, on, onTap }: { item: (typeof NAV)[number]; on: boolean; 
 }
 
 export function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <span
-      className="flex items-center justify-center bg-[linear-gradient(135deg,#ff2d55,#ff9500)] text-white shadow-sm"
-      style={{ width: size, height: size, borderRadius: size * 0.27 }}
-    >
-      <svg viewBox="0 0 24 24" width={size * 0.6} height={size * 0.6} fill="currentColor" aria-hidden>
-        <path d="M8 5.5v13l10.5-6.5z" />
-      </svg>
-    </span>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/icon.svg" width={size} height={size} alt="" className="shrink-0 drop-shadow-sm" style={{ width: size, height: size }} />;
 }
 
 /** A page's large title, as on iOS. */

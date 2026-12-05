@@ -1,3 +1,5 @@
+<p align="center"><img src="public/icon.svg" width="96" alt=""></p>
+
 # Agentic Content Machine
 
 A self-hosted home for making short and long videos, built for one creator and the AI agents that help them.
