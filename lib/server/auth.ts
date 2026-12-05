@@ -6,8 +6,11 @@ import { get, run } from "./db";
 import { internal } from "./settings";
 
 export const COOKIE = "acm_session";
-const IDLE_MS = 30 * 24 * 3600 * 1000;
-const MAX_MS = 90 * 24 * 3600 * 1000;
+// Once signed in, a device stays signed in until you sign out or change the
+// password. Only a device unused for a whole year is signed out.
+const IDLE_MS = 365 * 24 * 3600 * 1000;
+/** Browsers keep a cookie at most about 400 days; proxy.ts renews it on use. */
+export const COOKIE_DAYS = 400;
 
 const sha = (s: string) => crypto.createHash("sha256").update(s).digest("hex");
 const token = () => crypto.randomBytes(32).toString("base64url");
@@ -60,7 +63,7 @@ export function sessionValid(t: string | undefined) {
   );
   if (!row) return false;
   const now = Date.now();
-  if (now - row.last_seen_at > IDLE_MS || now - row.created_at > MAX_MS) {
+  if (now - row.last_seen_at > IDLE_MS) {
     run("DELETE FROM sessions WHERE id = ?", row.id);
     return false;
   }
@@ -71,7 +74,7 @@ export function sessionValid(t: string | undefined) {
 export const endSession = (t: string | undefined) => t && run("DELETE FROM sessions WHERE id = ?", sha(t));
 export const endAllSessions = () => run("DELETE FROM sessions");
 export const pruneSessions = () =>
-  run("DELETE FROM sessions WHERE last_seen_at < ? OR created_at < ?", Date.now() - IDLE_MS, Date.now() - MAX_MS);
+  run("DELETE FROM sessions WHERE last_seen_at < ?", Date.now() - IDLE_MS);
 
 export function cookieOptions(secure: boolean) {
   return {
@@ -79,7 +82,7 @@ export function cookieOptions(secure: boolean) {
     sameSite: "lax" as const,
     secure,
     path: "/",
-    maxAge: Math.floor(MAX_MS / 1000),
+    maxAge: COOKIE_DAYS * 24 * 3600,
   };
 }
 

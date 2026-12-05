@@ -4,8 +4,18 @@ import { NextResponse, type NextRequest } from "next/server";
 // session on every request. This only sends visitors without a session cookie
 // to sign in, so pages can be prefetched and open instantly.
 export function proxy(req: NextRequest) {
-  if (!req.cookies.get("acm_session")?.value) return NextResponse.redirect(new URL("/login", req.url));
-  return NextResponse.next();
+  const session = req.cookies.get("acm_session")?.value;
+  if (!session) return NextResponse.redirect(new URL("/login", req.url));
+  // Renew the cookie on every visit, so a device you use never gets signed out.
+  const res = NextResponse.next();
+  res.cookies.set("acm_session", session, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https",
+    path: "/",
+    maxAge: 400 * 24 * 3600,
+  });
+  return res;
 }
 
 export const config = {

@@ -89,7 +89,7 @@ Step-by-step instructions, phone setup and push notification notes: [docs/privat
 
 | Key | Needed? | What it adds | Cost | Where |
 | --- | --- | --- | --- | --- |
-| `TIKHUB_API_KEY` | **Yes, for Feed and Growth** | Public posts, numbers and followers on Instagram, TikTok, YouTube and X. No logins to your accounts. | Pay as you go, about $0.001 per check; following 20 creators, checked twice a day, is roughly $1 to $4 a month | [tikhub.io](https://tikhub.io) |
+| `TIKHUB_API_KEY` | Optional; only for Feed and Growth | Public posts, numbers and followers on Instagram, TikTok, YouTube and X. No logins to your accounts. | Pay as you go, about $0.001 per check; following 20 creators, checked twice a day, is roughly $1 to $4 a month | [tikhub.io](https://tikhub.io) |
 | `S3_*` (four values) | Optional; only worth it on a server with little disk | Keep edit versions and pictures in a Cloudflare R2 bucket (or B2, S3, MinIO) instead of on disk. Running it on your own computer? Not needed: edits are stored locally, play in the editor, and agents upload there too. Can also be set in Settings → Storage. | R2: free tier, no download fees | [Cloudflare R2](https://dash.cloudflare.com) (steps in [SETUP.md](SETUP.md#6-cloudflare-r2-for-edit-files-recommended-for-editing)) |
 | `TS_AUTHKEY` | Only for the Tailscale sidecar | | Free for personal use | [Tailscale admin](https://login.tailscale.com/admin/settings/keys) |
 
