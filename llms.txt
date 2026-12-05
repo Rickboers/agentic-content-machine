@@ -15,3 +15,4 @@ Agents setting it up for someone: follow SETUP.md step by step, verify with `npm
 - [docs/private-access.md](docs/private-access.md): Tailscale, SSH tunnel, Cloudflare Access, running at login
 - [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md): instructions for an agent editing videos on the owner's computer
 - [AGENTS.md](AGENTS.md): code map and rules for changing the code
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version (Settings → Updates offers new ones)
