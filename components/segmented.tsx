@@ -29,7 +29,7 @@ export function Segmented<T extends string>({
             "inline-flex items-center justify-center gap-1.5 rounded-[8px] font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring",
             size === "sm" ? "h-7 px-2.5 text-[13px]" : "h-8 px-3.5 text-[13px]",
             value === o.value
-              ? "bg-card text-foreground shadow-[0_1px_3px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.04)] dark:bg-[#636366]"
+              ? "bg-card text-foreground shadow-[0_1px_3px_rgba(0,0,0,0.12),0_0_0_0.5px_rgba(0,0,0,0.04)] dark:bg-[#48484f]"
               : "text-foreground/80 hover:text-foreground",
           )}
         >

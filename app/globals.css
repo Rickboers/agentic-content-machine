@@ -105,53 +105,56 @@
   --ring-streak: #00c7be;
 }
 
+/* Dark: soft charcoal instead of pure black, with clear steps so the eye can
+   tell page, panel and row apart. Every text level stays at 4.5:1 or more on
+   the panels it sits on. */
 .dark {
-  --background: #000000;
-  --foreground: #f5f5f7;
-  --card: #1c1c1e;
-  --card-foreground: #f5f5f7;
-  --raised: #2c2c2e;
-  --popover: rgba(44, 44, 46, 0.94);
-  --popover-foreground: #f5f5f7;
-  --primary: #0a84ff;
+  --background: #18181b;
+  --foreground: #f2f2f4;
+  --card: #232327;
+  --card-foreground: #f2f2f4;
+  --raised: #2c2c31;
+  --popover: rgba(42, 42, 47, 0.96);
+  --popover-foreground: #f2f2f4;
+  --primary: #3d9cff;
   --primary-foreground: #ffffff;
-  --secondary: rgba(118, 118, 128, 0.24);
-  --secondary-foreground: #f5f5f7;
-  --muted: rgba(118, 118, 128, 0.16);
-  --muted-foreground: #a1a1a6;
-  --tertiary: #8d8d93;
-  --accent: rgba(118, 118, 128, 0.24);
-  --accent-foreground: #f5f5f7;
-  --destructive: #ff453a;
-  --success: #30d158;
-  --warning: #ff9f0a;
-  --border: rgba(255, 255, 255, 0.1);
-  --input: rgba(255, 255, 255, 0.14);
-  --ring: rgba(10, 132, 255, 0.55);
-  --chart-1: #0a84ff;
-  --chart-2: #30d158;
-  --chart-3: #ff9f0a;
-  --chart-4: #bf5af2;
-  --chart-5: #ff375f;
-  --sidebar: rgba(28, 28, 30, 0.8);
-  --sidebar-foreground: #f5f5f7;
-  --sidebar-primary: #0a84ff;
+  --secondary: rgba(255, 255, 255, 0.08);
+  --secondary-foreground: #f2f2f4;
+  --muted: rgba(255, 255, 255, 0.05);
+  --muted-foreground: #a9a9b1;
+  --tertiary: #96969e;
+  --accent: rgba(255, 255, 255, 0.08);
+  --accent-foreground: #f2f2f4;
+  --destructive: #ff5c55;
+  --success: #34d364;
+  --warning: #ffa21f;
+  --border: rgba(255, 255, 255, 0.09);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: rgba(61, 156, 255, 0.55);
+  --chart-1: #3d9cff;
+  --chart-2: #34d364;
+  --chart-3: #ffa21f;
+  --chart-4: #c27cf5;
+  --chart-5: #ff5c7a;
+  --sidebar: rgba(30, 30, 33, 0.9);
+  --sidebar-foreground: #f2f2f4;
+  --sidebar-primary: #3d9cff;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: rgba(255, 255, 255, 0.08);
-  --sidebar-accent-foreground: #f5f5f7;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: rgba(10, 132, 255, 0.55);
-  --glass: rgba(30, 30, 32, 0.72);
-  --shadow-float: 0 10px 40px rgba(0, 0, 0, 0.55), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
-  --shadow-card: none;
+  --sidebar-accent-foreground: #f2f2f4;
+  --sidebar-border: rgba(255, 255, 255, 0.07);
+  --sidebar-ring: rgba(61, 156, 255, 0.55);
+  --glass: rgba(30, 30, 33, 0.78);
+  --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.06);
 
-  --stage-idea: #bf5af2;
-  --stage-script: #0a84ff;
-  --stage-film: #ff9f0a;
-  --stage-edit: #ff375f;
-  --stage-post: #30d158;
-  --ring-shorts: #ff375f;
-  --ring-long: #30d158;
+  --stage-idea: #c27cf5;
+  --stage-script: #3d9cff;
+  --stage-film: #ffa21f;
+  --stage-edit: #ff5c7a;
+  --stage-post: #34d364;
+  --ring-shorts: #ff5c7a;
+  --ring-long: #34d364;
   --ring-streak: #63e6e2;
 }
 

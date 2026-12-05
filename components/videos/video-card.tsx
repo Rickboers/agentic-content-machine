@@ -35,7 +35,7 @@ export function VideoCard({
       draggable={draggable}
       onDragStart={onDragStart}
       className={cn(
-        "group relative rounded-[14px] bg-card p-3 shadow-[var(--shadow-card)] ring-1 ring-border/60 transition-[transform,opacity] hover:ring-border",
+        "group relative rounded-[14px] bg-card p-3 shadow-[var(--shadow-card)] ring-1 ring-border/60 transition-[transform,opacity] hover:ring-border dark:bg-raised",
         dimmed && "opacity-40",
       )}
     >

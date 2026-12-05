@@ -1,5 +1,5 @@
 "use client";
-import { Archive, ChevronDown, Plus, Search, X } from "lucide-react";
+import { Archive, ChevronDown, Hourglass, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/app-shell";
@@ -156,7 +156,11 @@ export function Board() {
             <StageDot stage={stage} />
             <span className="text-[14px] font-semibold">{s.name}</span>
             <span className="text-[13px] text-muted-foreground tabular">{working.length}</span>
-            {p?.bottleneck === stage && <span className="min-w-0 truncate rounded-full bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] px-1.5 py-0.5 text-[10px] font-semibold text-warning" title="Most waiting here">Bottleneck</span>}
+            {p?.bottleneck === stage && (
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--warning)_16%,transparent)] text-warning" title="Bottleneck: most work is waiting here" aria-label="Bottleneck">
+                <Hourglass className="size-3" />
+              </span>
+            )}
             <div className="flex-1" />
             {!archived && (
               <Button size="icon-xs" variant="ghost" className="shrink-0" aria-label={`Add to ${s.name}`} title={`Add to ${s.name}`} onClick={() => setNewIn(stage)}>
