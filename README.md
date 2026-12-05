@@ -48,7 +48,7 @@ cp .env.example .env        # optional: add keys now, or later in Settings
 docker compose up -d
 ```
 
-Open <http://localhost:3000>, choose your password, and follow **Get set up** on Home. Everything is stored in `./data` (one SQLite database plus your media files).
+Open <http://localhost:3000>, choose a password (or **Skip, no password** when it only runs on your own computer), and follow **Get set up** on Home. Everything is stored in `./data` (one SQLite database plus your media files).
 
 The app only listens on `127.0.0.1`. To use it from your phone, reach it privately (next section). Don't open the port to the internet.
 

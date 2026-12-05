@@ -25,6 +25,7 @@ type Data = {
   };
   agentToken: { hint: string; createdAt: number } | null;
   storage: "local" | "s3";
+  passwordless: boolean;
   jobs: { name: string; last_run_at: number | null; last_error: string | null }[];
 };
 
@@ -130,7 +131,7 @@ export function Settings() {
       <NotificationsGroup settings={s} patch={patch} />
       <AgentsGroup token={data.agentToken} onChange={() => mutate()} />
       <AppearanceGroup />
-      <SecurityGroup />
+      <SecurityGroup passwordless={data.passwordless} onChange={() => mutate()} />
 
       <Group id="data" title="Data" foot={`Media is stored ${data.storage === "s3" ? "in your S3/R2 bucket" : "on the server's data volume"}. The backup holds the database (everything except media files).`}>
         <Row label="Backup">
@@ -565,41 +566,72 @@ function AppearanceGroup() {
   );
 }
 
-function SecurityGroup() {
+function SecurityGroup({ passwordless, onChange }: { passwordless: boolean; onChange: () => void }) {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   return (
-    <Group id="security" title="Security" foot="Changing the password signs out every other device.">
+    <Group
+      id="security"
+      title="Security"
+      foot={
+        passwordless
+          ? "No password: fine on your own computer. Add one if anyone else can reach this app (a server, a shared network)."
+          : "Changing the password signs out every other device."
+      }
+    >
       <form
         className="space-y-2 px-4 py-3"
         onSubmit={async (e) => {
           e.preventDefault();
-          const ok = await act(() => request("/api/settings/password", { body: { current, next } }), "Password changed");
+          const ok = await act(() => request("/api/settings/password", { body: { current, next } }), passwordless ? "Password added" : "Password changed");
           if (ok) {
             setCurrent("");
             setNext("");
+            onChange();
           }
         }}
       >
-        <Input type="password" placeholder="Current password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+        {!passwordless && <Input type="password" placeholder="Current password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />}
         <Input type="password" placeholder="New password (8+ characters)" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
-        <Button size="sm" type="submit" disabled={!current || next.length < 8}>
-          Change password
+        <Button size="sm" type="submit" disabled={(!passwordless && !current) || next.length < 8}>
+          {passwordless ? "Add password" : "Change password"}
         </Button>
       </form>
-      <Row label="Sign out of this device">
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={async () => {
-            await request("/api/auth/logout", { method: "POST" }).catch(() => null);
-            clearSavedData();
-            window.location.href = "/login";
-          }}
-        >
-          <LogOut /> Sign out
-        </Button>
-      </Row>
+      {!passwordless && (
+        <Row label="Use without a password">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!current}
+            title={current ? undefined : "Type your current password above first"}
+            onClick={async () => {
+              if (!confirm("Remove the password? Anyone who can reach this app can then open it. Only do this when it runs on your own computer.")) return;
+              const ok = await act(() => request("/api/settings/password", { body: { current, remove: true } }), "Password removed");
+              if (ok) {
+                setCurrent("");
+                onChange();
+              }
+            }}
+          >
+            Remove password
+          </Button>
+        </Row>
+      )}
+      {!passwordless && (
+        <Row label="Sign out of this device">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={async () => {
+              await request("/api/auth/logout", { method: "POST" }).catch(() => null);
+              clearSavedData();
+              window.location.href = "/login";
+            }}
+          >
+            <LogOut /> Sign out
+          </Button>
+        </Row>
+      )}
     </Group>
   );
 }

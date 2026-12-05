@@ -56,7 +56,7 @@ If anyone other than the owner could reach the app before they choose a password
 
 ## 3. The owner chooses a password
 
-The owner opens `http://localhost:3000` (or the server's private address) and picks a password. Don't choose it for them. Then they open **Home → Get set up**, which mirrors the rest of this runbook.
+The owner opens `http://localhost:3000` (or the server's private address) and picks a password. Don't choose it for them. On their own computer they can instead press **Skip, no password** (not offered when `SETUP_CODE` is set); a password can be added later in Settings → Security. Then they open **Home → Get set up**, which mirrors the rest of this runbook.
 
 To keep going over MCP, the owner makes an agent token in **Settings → Agents** (the token is shown once) and connects your client: see [docs/agents.md](docs/agents.md). From then on you can use the MCP tools named below.
 

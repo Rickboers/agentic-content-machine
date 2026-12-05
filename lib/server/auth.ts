@@ -14,12 +14,20 @@ const token = () => crypto.randomBytes(32).toString("base64url");
 
 type PasswordHash = { salt: string; hash: string };
 
-export const hasOwner = () => !!internal.get<PasswordHash>("password");
+/** No password, chosen at first start for use on the owner's own computer. */
+export const passwordless = () => !internal.get<PasswordHash>("password") && internal.get<boolean>("noPassword") === true;
+export const hasOwner = () => !!internal.get<PasswordHash>("password") || passwordless();
+
+export function skipPassword() {
+  internal.set("noPassword", true);
+  if (!internal.get("installedAt")) internal.set("installedAt", Date.now());
+}
 
 export function setPassword(password: string) {
   const salt = crypto.randomBytes(16).toString("hex");
   const hash = crypto.scryptSync(password, salt, 64).toString("hex");
   internal.set("password", { salt, hash } satisfies PasswordHash);
+  internal.delete("noPassword");
   if (!internal.get("installedAt")) internal.set("installedAt", Date.now());
 }
 
