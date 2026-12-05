@@ -9,6 +9,7 @@ This file is written so an AI agent can set the Content Machine up for its owner
 - **Verify every step** with the check listed under it. `npm run doctor` (terminal) and the MCP tool `get_setup_status` check everything for real and say what to fix.
 - Don't open the app to the internet. Keep it on `localhost` or a private network (step 5).
 - Nothing in this app posts to social media. Don't try to make it.
+- **One app, no test copies.** Install it once, in the folder the owner picked, and test in that real app. Don't start a second "throwaway" copy with its own data or password; test things you add (a sample idea, a sample upload) can be archived or deleted afterwards.
 
 ## What the owner ends up with
 
@@ -54,9 +55,12 @@ If anyone other than the owner could reach the app before they choose a password
 
 **Check:** `curl -s http://localhost:3000/api/health` returns `{"ok":true}`.
 
-## 3. The owner chooses a password
+## 3. Password, or none
 
-The owner opens `http://localhost:3000` (or the server's private address) and picks a password. Don't choose it for them. On their own computer they can instead press **Skip, no password** (not offered when `SETUP_CODE` is set); a password can be added later in Settings → Security. Then they open **Home → Get set up**, which mirrors the rest of this runbook.
+- **On the owner's own computer:** ask whether they want a password. Usually not: press **Skip, no password** on the first screen (or let them), and the app opens straight to Home from then on. A password can be added later in Settings → Security.
+- **On a server or anything others can reach:** the owner opens the app and chooses the password themselves. Don't choose it for them; wait for them, and carry on in that same app once they're in.
+
+Then **Home → Get set up** mirrors the rest of this runbook.
 
 To keep going over MCP, the owner makes an agent token in **Settings → Agents** (the token is shown once) and connects your client: see [docs/agents.md](docs/agents.md). From then on you can use the MCP tools named below.
 
