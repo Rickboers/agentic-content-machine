@@ -44,6 +44,25 @@ Open <http://localhost:3000>, choose your password, and follow **Get set up** on
 
 The app only listens on `127.0.0.1`. To use it from your phone, reach it privately (next section). Don't open the port to the internet.
 
+## Where to run it
+
+It runs anywhere Docker or Node runs. Pick by how you work:
+
+- **Your own computer (simplest).** Everything stays on your machine, and an AI agent editing videos on that same computer talks to it at `http://localhost:3000`. Background checks and notifications only run while the computer is awake and the app is running.
+- **A small server (Hetzner, any VPS, a home server).** Always on, so daily checks and check-ins never miss, and you reach it from your phone and laptop through Tailscale. Around 1 GB of memory is plenty.
+
+**On your own computer without Docker** (Node 22.13 or newer):
+
+```bash
+git clone https://github.com/<owner>/agentic-content-machine.git
+cd agentic-content-machine
+npm install
+npm run build
+npm start          # http://localhost:3000, data in ./data
+```
+
+With Docker Desktop (Mac or Windows), use the same `docker compose up -d` as above. To use it from your phone too, install Tailscale on the computer and run `tailscale serve --bg 3000` (details in [docs/private-access.md](docs/private-access.md)). To start it at login, see [Keep it running](docs/private-access.md#keep-it-running-on-your-computer).
+
 ## Keep it private
 
 This is a single-person app holding your drafts and keys, so it should only be reachable by you. Pick one:

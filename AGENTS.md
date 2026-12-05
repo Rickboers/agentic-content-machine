@@ -8,6 +8,7 @@ A self-hosted, single-owner app for making videos: ideas, scripts, edits, postin
 npm run dev          # http://localhost:3000, data in ./data
 npm run check        # typecheck + lint + unit tests (tests/); run before every commit
 npm run build        # production build (standalone output, used by Docker)
+npm start            # run the build without Docker (scripts/start.mjs)
 DATA_DIR=./demo-data npm run seed:demo   # made-up demo data in a fresh folder
 ```
 

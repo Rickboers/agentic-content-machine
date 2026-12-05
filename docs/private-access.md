@@ -83,3 +83,29 @@ Turn it on once per device. A test notification arrives right away.
 ## Agents and private access
 
 Agents reach the machine the same way you do. An agent on your laptop works if the laptop is on your tailnet (or has the SSH tunnel open). Cloud-hosted agents (for example ChatGPT connectors) can't reach a private address, which is the point; run your agent on a machine inside your private network instead.
+
+## Keep it running on your computer
+
+On your own computer the app only works while it runs. The easy ways:
+
+- **Docker Desktop:** turn on "Start Docker Desktop when you sign in". The compose file restarts the app with Docker.
+- **Without Docker, on a Mac:** save this as `~/Library/LaunchAgents/com.content-machine.plist` (change both paths to your folder and to `which node`), then run `launchctl load ~/Library/LaunchAgents/com.content-machine.plist`.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.content-machine</string>
+  <key>WorkingDirectory</key><string>/Users/you/agentic-content-machine</string>
+  <key>ProgramArguments</key>
+  <array><string>/opt/homebrew/bin/node</string><string>scripts/start.mjs</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+</dict>
+</plist>
+```
+
+- **Without Docker, on Linux:** a systemd user service that runs `node scripts/start.mjs` in the folder works the same way.
+
+When the computer wakes, Feed and Growth catch up by themselves. A check-in more than two hours late is skipped, so you don't get a burst of old ones.
