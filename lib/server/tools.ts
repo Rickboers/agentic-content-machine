@@ -7,7 +7,11 @@ import { addCreator, feedPosts, getFeedPost, listCreators, refreshCreator, remov
 import { growthSummary } from "./growth";
 import { notify } from "./notify";
 import { postingStatus } from "./posting";
-import { getSettings } from "./settings";
+import { getSettings, setSecret, updateSettings } from "./settings";
+import { runChecks } from "./checks";
+import { checkAccount, setAccount } from "./growth";
+import { s3Config, saveS3Config, testS3 } from "./storage";
+import { isValidTimeZone } from "@/lib/time";
 import {
   addComment, createUpload, createVideo, finishUpload, getVideo, listComments, listEditVersions, listScriptVersions,
   listVideos, moveVideo, pipeline, saveScriptVersion, setArchived, setPosted, setReady, updateComment, updateVideo,
@@ -35,7 +39,79 @@ function slimVideo(v: ReturnType<typeof getVideo>, ctx: ToolContext) {
   };
 }
 
+const platform = z.enum(["instagram", "tiktok", "youtube", "x"]);
+
 export const TOOLS = [
+  tool({
+    name: "get_setup_status",
+    description:
+      "Setup checklist and live checks: which steps are done, whether TikHub (with balance), the optional YouTube and Anthropic keys and the storage bucket actually work, and what to do next. Use it to set the machine up for the owner, and again to verify.",
+    input: z.object({}),
+    run: () => runChecks(),
+  }),
+  tool({
+    name: "save_api_key",
+    description:
+      "Save a provider key: tikhub (needed for Feed and Growth), youtube (optional, free), anthropic (optional, built-in AI only). Keys are write-only: they can never be read back. Run get_setup_status afterwards to check it works. Never repeat a key in chat.",
+    input: z.object({ provider: z.enum(["tikhub", "youtube", "anthropic"]), key: z.string().min(10).max(500) }),
+    run: async (a) => {
+      setSecret(a.provider, a.key);
+      const s = await runChecks();
+      return s.checks.find((c) => c.name.toLowerCase().startsWith(a.provider === "tikhub" ? "tikhub" : a.provider));
+    },
+  }),
+  tool({
+    name: "configure_storage",
+    description:
+      "Keep edit versions and pictures in an S3-compatible bucket (recommended: Cloudflare R2) instead of the server's disk. Tests write, read and delete before saving. For R2 the endpoint is https://<ACCOUNT_ID>.r2.cloudflarestorage.com and the token needs Object Read & Write on the bucket. Never repeat the secret in chat.",
+    input: z.object({
+      endpoint: z.string().url(),
+      bucket: z.string().min(3).max(63),
+      access_key_id: z.string().min(8),
+      secret_access_key: z.string().min(16),
+      region: z.string().optional().describe("Leave out for R2 (auto)"),
+    }),
+    run: async (a) => {
+      if (s3Config()?.source === "env") throw Error("Storage is set in the server's .env; change it there.");
+      const c = { endpoint: a.endpoint, bucket: a.bucket, accessKeyId: a.access_key_id, secretAccessKey: a.secret_access_key, region: a.region };
+      await testS3(c);
+      saveS3Config(c);
+      return { ok: true, bucket: a.bucket, detail: "Bucket works. New uploads go there; files already on disk keep working." };
+    },
+  }),
+  tool({
+    name: "update_settings",
+    description: "Set the owner's posting goal, time zone, name, niche and check-in times. Ask the owner what goal is realistic for them.",
+    input: z.object({
+      shorts_per_day: z.number().int().min(0).max(20).optional(),
+      long_per_week: z.number().int().min(0).max(20).optional(),
+      timezone: z.string().optional().describe("IANA name, e.g. Europe/Amsterdam"),
+      creator_name: z.string().max(100).optional(),
+      niche: z.string().max(300).optional(),
+      checkins: z.array(z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/)).max(4).optional().describe("Times like 12:00 when a check-in fires if behind"),
+    }),
+    run: (a) => {
+      if (a.timezone && !isValidTimeZone(a.timezone)) throw Error("Unknown time zone.");
+      const s = getSettings();
+      return updateSettings({
+        goals: { shortsPerDay: a.shorts_per_day ?? s.goals.shortsPerDay, longPerWeek: a.long_per_week ?? s.goals.longPerWeek },
+        ...(a.timezone ? { timezone: a.timezone } : {}),
+        ...(a.creator_name !== undefined ? { creatorName: a.creator_name } : {}),
+        ...(a.niche !== undefined ? { niche: a.niche } : {}),
+        ...(a.checkins ? { checkins: a.checkins } : {}),
+      });
+    },
+  }),
+  tool({
+    name: "set_own_account",
+    description: "Track one of the owner's own accounts in Growth (one per platform): a profile link or @handle. It's checked right away and then daily.",
+    input: z.object({ platform, profile: z.string().min(2).max(300) }),
+    run: async (a) => {
+      const id = setAccount(a.platform, a.profile);
+      const r = await checkAccount(id).catch((e: Error) => ({ error: e.message }));
+      return { platform: a.platform, ...r };
+    },
+  }),
   tool({
     name: "get_overview",
     description:

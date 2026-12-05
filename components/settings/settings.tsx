@@ -90,6 +90,9 @@ export function Settings() {
         <HourRow label="Check your accounts at" value={s.growthHour} onChange={(growthHour) => patch({ growthHour })} />
       </Group>
 
+      <StorageGroup />
+      <ChecksGroup />
+
       <Group title="AI" foot="Built-in AI uses your Anthropic key. Your own agents connect below instead, and don't need this.">
         <KeyRow name="anthropic" label="Anthropic API key (optional)" hint="Only for built-in ideas and Draft with AI." state={data.keys.anthropic} onChange={() => mutate()} />
         <Row label="3 ideas every morning">
@@ -198,6 +201,101 @@ function TextRow({ label, value, onSave, placeholder, list, onFocus }: { label: 
         aria-label={label}
       />
     </div>
+  );
+}
+
+function StorageGroup() {
+  const { data, mutate } = useApi<{ source: "env" | "saved" | null; endpoint?: string; bucket?: string }>("/api/settings/storage");
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ endpoint: "", bucket: "", accessKeyId: "", secretAccessKey: "" });
+  const [busy, setBusy] = useState(false);
+  return (
+    <Group
+      id="storage"
+      title="Storage"
+      foot="Recommended for editing: a Cloudflare R2 bucket. Big edit files stay off this machine's disk, and agents upload renders straight to it. R2 has a free tier and no download fees. Files saved before keep working."
+    >
+      <Row label={data?.source ? `Bucket "${data.bucket}"` : "This machine's disk"}>
+        {data?.source === "env" ? (
+          <span className="text-[13px] text-muted-foreground">Set in .env</span>
+        ) : data?.source === "saved" ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={async () => {
+              if (!confirm("Go back to keeping new files on disk? Files already in the bucket stop showing.")) return;
+              await act(() => request("/api/settings/storage", { method: "DELETE" }));
+              mutate();
+            }}
+          >
+            Use disk
+          </Button>
+        ) : (
+          <Button size="sm" variant="ghost" className="text-primary" onClick={() => setOpen((o) => !o)}>
+            Set up R2
+          </Button>
+        )}
+      </Row>
+      {open && !data?.source && (
+        <form
+          className="space-y-2 px-4 py-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            const ok = await act(() => request("/api/settings/storage", { body: f }), "Bucket works and is in use");
+            setBusy(false);
+            if (ok) {
+              setOpen(false);
+              mutate();
+            }
+          }}
+        >
+          <p className="text-[13px] text-muted-foreground">
+            In Cloudflare: R2 → Create bucket, then Manage API tokens → Create a token with Object Read &amp; Write on that bucket. Paste what it shows.
+          </p>
+          <Input placeholder="Endpoint: https://<account id>.r2.cloudflarestorage.com" value={f.endpoint} onChange={(e) => setF({ ...f, endpoint: e.target.value.trim() })} />
+          <Input placeholder="Bucket name" value={f.bucket} onChange={(e) => setF({ ...f, bucket: e.target.value.trim() })} />
+          <Input placeholder="Access Key ID" value={f.accessKeyId} onChange={(e) => setF({ ...f, accessKeyId: e.target.value.trim() })} autoComplete="off" />
+          <Input type="password" placeholder="Secret Access Key" value={f.secretAccessKey} onChange={(e) => setF({ ...f, secretAccessKey: e.target.value.trim() })} autoComplete="off" />
+          <Button size="sm" type="submit" disabled={busy || !f.endpoint || !f.bucket || !f.accessKeyId || !f.secretAccessKey}>
+            {busy ? "Testing…" : "Test and save"}
+          </Button>
+        </form>
+      )}
+    </Group>
+  );
+}
+
+function ChecksGroup() {
+  const [result, setResult] = useState<{ checks: { name: string; ok: boolean | null; detail: string; fix?: string }[] } | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Group title="Connections" foot="Checks each key and the bucket for real. It reads no posts, so it costs nothing.">
+      <Row label="Check everything works">
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setResult((await act(() => request("/api/setup/check"))) as typeof result);
+            setBusy(false);
+          }}
+        >
+          {busy ? "Checking…" : "Check"}
+        </Button>
+      </Row>
+      {result?.checks.map((c) => (
+        <div key={c.name} className="group-row items-start">
+          <span className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", c.ok === true ? "bg-success" : c.ok === false ? "bg-destructive" : "bg-tertiary")} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px]">{c.name}</p>
+            <p className="text-[13px] text-muted-foreground">{c.detail}</p>
+            {c.fix && c.ok !== true && <p className="text-[13px] text-muted-foreground">{c.fix}</p>}
+          </div>
+        </div>
+      ))}
+    </Group>
   );
 }
 

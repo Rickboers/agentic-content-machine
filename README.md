@@ -29,6 +29,14 @@ On your phone it's an app: add it to your Home Screen for a tab bar, dark mode a
 
 <img src="docs/screenshots/phone-home.png" alt="Home on a phone, in dark mode" width="300">
 
+## Set it up with your AI
+
+The setup is written for AI agents to follow: **[SETUP.md](SETUP.md)** is a step-by-step runbook with a check after every step, `npm run doctor` verifies everything, and once the app runs, agents finish the setup over MCP. Give your agent one of these:
+
+- **Claude Code, Codex or any terminal agent:** "Clone https://github.com/<owner>/agentic-content-machine and follow its SETUP.md to set it up on this computer. Ask me before you create accounts or pay for anything, and never show my keys in the chat."
+- **Claude in Chrome, a ChatGPT agent, or any browser agent:** "Open https://github.com/<owner>/agentic-content-machine/blob/main/SETUP.md and do the browser parts with me: the TikHub key and the Cloudflare R2 bucket. Then paste them into my Content Machine at http://localhost:3000 under Settings → Data sources and Settings → Storage."
+- **An agent already connected over MCP:** "Run get_setup_status on my content machine and finish the setup with me."
+
 ## Quick start (Docker)
 
 You need Docker with Compose v2.24 or newer.
@@ -84,10 +92,10 @@ Nothing is required to start: the board, scripts, edits, comments, packaging and
 | `TIKHUB_API_KEY` | **Yes, for Feed and Growth** | Public posts, numbers and followers on Instagram, TikTok, YouTube and X. No logins to your accounts. | Pay as you go, about $0.001 per check; following 20 creators, checked twice a day, is roughly $1 to $4 a month | [tikhub.io](https://tikhub.io) |
 | `YOUTUBE_API_KEY` | Optional | Better YouTube numbers for free: exact dates for Shorts (TikHub can't date them) plus likes and comments. When set, YouTube uses it instead of TikHub. | Free | [Google Cloud console](https://console.cloud.google.com/apis/library/youtube.googleapis.com): enable YouTube Data API v3, create an API key |
 | `ANTHROPIC_API_KEY` | Optional | Built-in AI only: three ideas every morning and the "Draft with AI" button. Skip it if you use your own agent (Claude Code, ChatGPT, Cursor…) over MCP, or no AI. | Pay per use, a few cents a day | [console.anthropic.com](https://console.anthropic.com) |
-| `S3_*` (four values) | Keep media in an S3-compatible bucket (Cloudflare R2, B2, S3, MinIO) instead of on disk | Your bucket's price | Your provider |
-| `TS_AUTHKEY` | Only for the Tailscale sidecar | Free for personal use | [Tailscale admin](https://login.tailscale.com/admin/settings/keys) |
+| `S3_*` (four values) | Recommended for editing | Keep edit versions and pictures in a Cloudflare R2 bucket (or B2, S3, MinIO) instead of on disk; agents upload renders straight to it. Can also be set in Settings → Storage. | R2: free tier, no download fees | [Cloudflare R2](https://dash.cloudflare.com) (steps in [SETUP.md](SETUP.md#6-cloudflare-r2-for-edit-files-recommended-for-editing)) |
+| `TS_AUTHKEY` | Only for the Tailscale sidecar | | Free for personal use | [Tailscale admin](https://login.tailscale.com/admin/settings/keys) |
 
-API keys can go in `.env` or be pasted in **Settings**; a value in `.env` always wins. Your own AI agents don't need any of these: they connect with an agent token you make in **Settings → Agents**. Push notification keys are generated on first start. See [.env.example](.env.example) for every option.
+Keys and the bucket can go in `.env` or be saved in **Settings** (or by your agent over MCP); a value in `.env` always wins. Check them all with **Settings → Connections** or `npm run doctor`. Your own AI agents don't need any of these: they connect with an agent token you make in **Settings → Agents**. Push notification keys are generated on first start. See [.env.example](.env.example) for every option.
 
 ## Connect your AI agent
 

@@ -8,25 +8,57 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { AwsClient } from "aws4fetch";
 import { DATA_DIR } from "./db";
+import { internal } from "./settings";
 
 const FILES_DIR = path.join(DATA_DIR, "files");
 
-const s3 = (() => {
-  const { S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY } = process.env;
-  if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) return null;
-  return {
-    bucket: S3_BUCKET,
-    base: `${S3_ENDPOINT.replace(/\/$/, "")}/${S3_BUCKET}`,
-    client: new AwsClient({
-      accessKeyId: S3_ACCESS_KEY_ID,
-      secretAccessKey: S3_SECRET_ACCESS_KEY,
-      service: "s3",
-      region: process.env.S3_REGION || "auto",
-    }),
-  };
-})();
+export type S3Config = { endpoint: string; bucket: string; accessKeyId: string; secretAccessKey: string; region?: string };
 
-export const storageKind = () => (s3 ? "s3" : "local");
+/** The bucket settings: from S3_* in the environment, or saved in Settings. */
+export function s3Config(): (S3Config & { source: "env" | "saved" }) | null {
+  const { S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_REGION } = process.env;
+  if (S3_ENDPOINT && S3_BUCKET && S3_ACCESS_KEY_ID && S3_SECRET_ACCESS_KEY)
+    return { endpoint: S3_ENDPOINT, bucket: S3_BUCKET, accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY, region: S3_REGION, source: "env" };
+  const saved = internal.get<S3Config>("storage.s3");
+  return saved ? { ...saved, source: "saved" } : null;
+}
+
+function makeClient(c: S3Config) {
+  return {
+    bucket: c.bucket,
+    base: `${c.endpoint.replace(/\/$/, "")}/${c.bucket}`,
+    client: new AwsClient({ accessKeyId: c.accessKeyId, secretAccessKey: c.secretAccessKey, service: "s3", region: c.region || "auto" }),
+  };
+}
+
+let cached: { key: string; client: ReturnType<typeof makeClient> | null } | null = null;
+function bucket() {
+  const c = s3Config();
+  const key = c ? `${c.endpoint}|${c.bucket}|${c.accessKeyId}|${c.secretAccessKey}|${c.region}` : "";
+  if (!cached || cached.key !== key) cached = { key, client: c ? makeClient(c) : null };
+  return cached.client;
+}
+
+/** Save bucket settings from the app (environment variables still win). */
+export function saveS3Config(c: S3Config | null) {
+  if (c) internal.set("storage.s3", c);
+  else internal.delete("storage.s3");
+  cached = null;
+}
+
+/** Write, read back and delete a tiny file, to prove the bucket settings work. */
+export async function testS3(c: S3Config) {
+  const b = makeClient(c);
+  const url = `${b.base}/acm-check-${Date.now()}.txt`;
+  const put = await b.client.fetch(url, { method: "PUT", body: "ok", headers: { "content-type": "text/plain" } }).catch((e: Error) => e);
+  if (put instanceof Error) throw Error(`Can't reach the bucket: ${put.message}`);
+  if (!put.ok) throw Error(put.status === 403 ? "The bucket refused the keys (403). Check the token has Object Read & Write on this bucket." : put.status === 404 ? "Bucket not found (404). Check the endpoint and bucket name." : `The bucket refused the test file (${put.status}).`);
+  const got = await b.client.fetch(url);
+  if (!got.ok || (await got.text()) !== "ok") throw Error("Wrote a test file but couldn't read it back.");
+  await b.client.fetch(url, { method: "DELETE" });
+}
+
+export const storageKind = () => (bucket() ? "s3" : "local");
 
 /** Keys are made by the app only: letters, digits, dashes, dots and slashes. */
 export function safeKey(key: string) {
@@ -34,7 +66,7 @@ export function safeKey(key: string) {
   return key;
 }
 const localPath = (key: string) => path.join(FILES_DIR, safeKey(key));
-const objectUrl = (key: string) => `${s3!.base}/${safeKey(key).split("/").map(encodeURIComponent).join("/")}`;
+const objectUrl = (key: string) => `${bucket()!.base}/${safeKey(key).split("/").map(encodeURIComponent).join("/")}`;
 
 export function fileName(name: string) {
   const clean = name.normalize("NFKD").replace(/[^\w.\-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
@@ -43,6 +75,7 @@ export function fileName(name: string) {
 
 /** Save a stream or buffer under a key. */
 export async function putFile(key: string, data: ReadableStream<Uint8Array> | Buffer, contentType: string, size?: number) {
+  const s3 = bucket();
   if (s3) {
     const headers: Record<string, string> = { "content-type": contentType, "x-amz-content-sha256": "UNSIGNED-PAYLOAD" };
     if (size != null) headers["content-length"] = String(size);
@@ -60,6 +93,7 @@ export async function putFile(key: string, data: ReadableStream<Uint8Array> | Bu
 }
 
 export async function fileSize(key: string): Promise<number | null> {
+  const s3 = bucket();
   if (s3) {
     const res = await s3.client.fetch(objectUrl(key), { method: "HEAD" });
     return res.ok ? Number(res.headers.get("content-length")) : null;
@@ -73,15 +107,15 @@ export async function fileSize(key: string): Promise<number | null> {
 
 export async function deleteFile(key: string | null | undefined) {
   if (!key) return;
-  if (s3) {
-    await s3.client.fetch(objectUrl(key), { method: "DELETE" }).catch(() => null);
-    return;
-  }
+  const s3 = bucket();
+  if (s3) await s3.client.fetch(objectUrl(key), { method: "DELETE" }).catch(() => null);
+  // Files saved before a bucket was set up stay on disk; remove those too.
   await fsp.rm(localPath(key), { force: true });
 }
 
 /** A short-lived link straight to the bucket, or null for local files. */
 export async function signedGet(key: string, seconds = 3600) {
+  const s3 = bucket();
   if (!s3) return null;
   const url = new URL(objectUrl(key));
   url.searchParams.set("X-Amz-Expires", String(seconds));
@@ -91,6 +125,7 @@ export async function signedGet(key: string, seconds = 3600) {
 
 /** Where an agent or script can PUT a file: the bucket directly, or this app. */
 export async function signedPut(key: string, contentType: string, seconds = 7200) {
+  const s3 = bucket();
   if (!s3) return null;
   const url = new URL(objectUrl(key));
   url.searchParams.set("X-Amz-Expires", String(seconds));
@@ -149,6 +184,16 @@ export function contentTypeOf(key: string) {
       gif: "image/gif",
     }[ext ?? ""] ?? "application/octet-stream"
   );
+}
+
+/** A file saved on disk before a bucket was set up. */
+export async function hasLocal(key: string) {
+  try {
+    await fsp.access(localPath(key));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** App address of a stored file. */

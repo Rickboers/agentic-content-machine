@@ -86,6 +86,10 @@ Client config formats change; if one of these doesn't work, check your client's 
 
 | Tool | What it does |
 | --- | --- |
+| `get_setup_status` | What's set up, live checks of TikHub (with balance), the optional keys and the bucket, and what to do next. |
+| `save_api_key` | Save the TikHub, YouTube or Anthropic key (write-only; never read back). |
+| `configure_storage` | Use a Cloudflare R2 (or other S3) bucket for edit files; tested before saving. |
+| `update_settings`, `set_own_account` | Posting goal, time zone, niche, check-in times; the owner's own accounts for Growth. |
 | `get_overview` | Start here: posting against the goal, the pipeline and bottleneck, the week's Feed outliers, followers. |
 | `list_videos`, `get_video` | The board, and one video in full: script, notes, post package, script versions, edit versions, every comment. |
 | `create_video`, `update_video` | Add a video; change its title, format, script, notes or post package. A new script is saved as a version automatically. |
@@ -98,7 +102,7 @@ Client config formats change; if one of these doesn't work, check your client's 
 | `get_growth` | Your own accounts: followers, views, engagement, recent posts. |
 | `send_notification` | Ping you on the bell and your phone. |
 
-Agents can't post to social media, change keys or the password, or delete videos. Script rewrites and uploads always become new versions, so you can roll back.
+Agents can save provider keys and bucket settings (to set things up) but can never read them back. They can't post to social media, change the password or the agent token, download backups, or delete videos and edit versions. Script rewrites and uploads always become new versions, so you can roll back.
 
 ### Uploading an edit
 

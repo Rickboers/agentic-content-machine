@@ -1,0 +1,15 @@
+# Agentic Content Machine
+
+> A self-hosted, single-owner app for making short and long videos: ideas from posts that work (Feed), scripts and edits with versions and comments (Videos), posting goals with push notifications, your own growth numbers, and an MCP server so AI agents can do the work. It never posts to social media.
+
+Agents setting it up for someone: follow SETUP.md step by step, verify with `npm run doctor` or the MCP tool `get_setup_status`, ask the owner before creating accounts or paying, and never show keys in chat.
+
+## Docs
+
+- [SETUP.md](SETUP.md): the setup runbook (install, TikHub key, Cloudflare R2, Tailscale, goal, accounts, creators)
+- [README.md](README.md): what it is, credentials, where to run it
+- [docs/agents.md](docs/agents.md): connecting any MCP client, the tool list, the REST API
+- [docs/workflow.md](docs/workflow.md): the loop from idea to posted video
+- [docs/private-access.md](docs/private-access.md): Tailscale, SSH tunnel, Cloudflare Access, running at login
+- [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md): instructions for an agent editing videos on the owner's computer
+- [AGENTS.md](AGENTS.md): code map and rules for changing the code

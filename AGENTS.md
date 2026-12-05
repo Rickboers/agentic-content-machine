@@ -28,7 +28,9 @@ DATA_DIR=./demo-data npm run seed:demo   # made-up demo data in a fresh folder
 | `lib/server/jobs.ts` | Background work, ticking every minute in the server process. |
 | `lib/server/notify.ts` | Bell and web push. |
 | `lib/server/ai.ts` | Optional built-in AI (Anthropic SDK). |
-| `lib/server/storage.ts` | Media on disk or in an S3-compatible bucket. |
+| `lib/server/storage.ts` | Media on disk or in an S3-compatible bucket (from `.env` or saved in Settings). |
+| `lib/server/checks.ts`, `scripts/doctor.mjs` | Live setup checks, for Settings, the `get_setup_status` tool and the terminal. Keep them in step. |
+| `SETUP.md`, `llms.txt` | The setup runbook agents follow, and the index for AI readers. Update them when setup changes. |
 | `lib/types.ts`, `lib/time.ts`, `lib/format.ts` | Shared types, time-zone days, display helpers. |
 | `components/ui/` | shadcn/ui components, restyled to look like Apple's system apps. |
 | `templates/editing-folder/AGENTS.md` | Starter instructions for an agent editing on the owner's computer. |
@@ -37,7 +39,7 @@ DATA_DIR=./demo-data npm run seed:demo   # made-up demo data in a fresh folder
 
 - **Simple first.** Before adding a feature, ask whether a non-power user needs it. Prefer a sensible default over a setting.
 - **Never post to social media.** Posting and scheduling are by hand on purpose.
-- **One owner.** No sign-ups or teams. Agents use the bearer token from Settings; owner-only actions call `ownerOnly(who)`.
+- **One owner.** No sign-ups or teams. Agents use the bearer token from Settings; owner-only actions (password, agent token, backups, deleting videos) call `ownerOnly(who)`. Agents may save provider keys and storage settings, write-only.
 - **Database:** add a new entry to `MIGRATIONS` in `lib/server/db.ts` for schema changes; never edit one that has shipped.
 - **Agent tools:** a new capability that an agent should have goes in `lib/server/tools.ts` with a clear description, and in the table in `docs/agents.md`. Script and edit changes by agents must stay versioned.
 - **Measured numbers only.** What a source doesn't give stays `null` and shows as a dash; never estimate silently.

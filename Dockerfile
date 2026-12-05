@@ -25,6 +25,8 @@ RUN mkdir -p /data && chown node:node /data
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
+# For: docker compose exec app node scripts/doctor.mjs
+COPY --from=build --chown=node:node /app/scripts ./scripts
 USER node
 VOLUME ["/data"]
 EXPOSE 3000

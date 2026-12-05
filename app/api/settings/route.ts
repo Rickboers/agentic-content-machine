@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { api, bad, body, ownerOnly } from "@/lib/server/api";
+import { api, bad, body } from "@/lib/server/api";
 import { getSettings, secretSource, updateSettings } from "@/lib/server/settings";
 import { agentTokenInfo } from "@/lib/server/auth";
 import { storageKind } from "@/lib/server/storage";
@@ -29,8 +29,7 @@ const Patch = z.object({
   ideas: z.object({ enabled: z.boolean(), hour: z.number().int().min(0).max(23) }).partial().optional(),
   onboardingDismissed: z.boolean().optional(),
 });
-export const PATCH = api(async (req, { who }) => {
-  ownerOnly(who);
+export const PATCH = api(async (req) => {
   const p = Patch.parse(await body(req));
   if (p.timezone && !isValidTimeZone(p.timezone)) throw bad("Unknown time zone.");
   return updateSettings(p as never);

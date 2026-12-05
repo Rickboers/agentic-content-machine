@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { caller } from "@/lib/server/api";
-import { contentTypeOf, safeKey, serveLocal, signedGet, storageKind } from "@/lib/server/storage";
+import { contentTypeOf, hasLocal, safeKey, serveLocal, signedGet, storageKind } from "@/lib/server/storage";
 
 // Media is private: only the signed-in owner (or an agent token) can open it.
 export async function GET(req: NextRequest, ctx: { params: Promise<{ key: string[] }> }) {
@@ -12,7 +12,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ key: string
   } catch {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  if (storageKind() === "s3") {
+  // With a bucket, files go there; ones saved on disk before it was set up still show.
+  if (storageKind() === "s3" && !(await hasLocal(key))) {
     const url = await signedGet(key);
     return NextResponse.redirect(url!, { status: 302, headers: { "cache-control": "private, max-age=600" } });
   }
