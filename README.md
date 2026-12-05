@@ -85,7 +85,7 @@ Step-by-step instructions, phone setup and push notification notes: [docs/privat
 
 Nothing is required to start: the board, scripts, edits, comments, packaging and goals all work with no keys.
 
-**There's one key: TikHub.** It reads Feed and Growth on all four platforms. Already pay for another social data API? Add it as a provider instead ([docs/providers.md](docs/providers.md); an AI agent can write it). There's no AI key either: AI comes from your own agent over MCP.
+**There's one key: TikHub.** It reads Feed and Growth on all four platforms. Already pay for another social data API? Add it as a provider instead ([docs/providers.md](docs/providers.md); an AI agent can write it). There's no AI key either: AI comes from your own agent over MCP. Want it working 24/7, like ideas every morning? Schedule it ([docs/always-on-agent.md](docs/always-on-agent.md)); optional.
 
 | Key | Needed? | What it adds | Cost | Where |
 | --- | --- | --- | --- | --- |

@@ -23,7 +23,7 @@ Open **Feed**. It shows the newest posts from the creators you follow, and how e
 - **Taking off this week** at the top is the short list.
 - Tap **+ Idea** on a post to put it in your Ideas column, with the original linked as its source.
 
-Or let your agent find them: *"Look at what's beating its usual in my Feed this week and my own best posts, and add three video ideas with a hook and why each should work now."* Ideas an agent adds get a sparkle on their card. To get them every morning, schedule that prompt in your agent (for example a Claude Code routine or a cron job that runs your agent).
+Or let your agent find them: *"Look at what's beating its usual in my Feed this week and my own best posts, and add three video ideas with a hook and why each should work now."* Ideas an agent adds get a sparkle on their card. To get them every morning, schedule that prompt: see [always-on-agent.md](always-on-agent.md) (a scheduled task in your agent app, or a 24/7 agent on your server).
 
 Don't copy a post. Ask what it proves (a hook, a format, a topic people want) and make it yours.
 

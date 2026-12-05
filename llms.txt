@@ -10,6 +10,7 @@ Agents setting it up for someone: follow SETUP.md step by step, verify with `npm
 - [README.md](README.md): what it is, credentials, where to run it
 - [docs/agents.md](docs/agents.md): connecting any MCP client, the tool list, the REST API
 - [docs/providers.md](docs/providers.md): using another social data API instead of TikHub
+- [docs/always-on-agent.md](docs/always-on-agent.md): optional scheduled or 24/7 agent (Claude setup token, cron)
 - [docs/workflow.md](docs/workflow.md): the loop from idea to posted video
 - [docs/private-access.md](docs/private-access.md): Tailscale, SSH tunnel, Cloudflare Access, running at login
 - [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md): instructions for an agent editing videos on the owner's computer

@@ -119,7 +119,7 @@ Over MCP, or in the app:
 
 ## 8. AI: the owner's own agent (optional)
 
-There's no AI key to set up. AI comes from the agent the owner already uses (Claude Code, Claude Desktop, ChatGPT, Cursor, Codex…), connected over MCP: see [docs/agents.md](docs/agents.md). For ideas every morning, schedule a prompt in that agent, for example: "Look at what's beating its usual in my content machine's Feed this week and my own best posts, and add three video ideas with a hook and why each should work now."
+There's no AI key to set up. AI comes from the agent the owner already uses (Claude Code, Claude Desktop, ChatGPT, Cursor, Codex…), connected over MCP: see [docs/agents.md](docs/agents.md). For work while the owner is away (ideas every morning), see [docs/always-on-agent.md](docs/always-on-agent.md): a scheduled task in their agent app, or a 24/7 Claude Code agent on the server using a `claude setup-token` token. Both are optional.
 
 ## 9. Set up the editing folder
 
