@@ -9,7 +9,7 @@ export const POST = api(async (req) => {
   const p = getFeedPost(a.postId);
   const firstLine = p.title.split("\n")[0].replace(/#\w+/g, "").trim();
   return createVideo({
-    title: a.title || firstLine.slice(0, 100) || `Idea from @${p.handle}`,
+    title: a.title || firstLine.slice(0, 100) || `Idea from @${p.handle.replace(/^@/, "")}`,
     format: a.format ?? (p.format === "long" ? "long" : "short"),
     sourceUrl: p.url,
     sourceTitle: p.title.slice(0, 1000),

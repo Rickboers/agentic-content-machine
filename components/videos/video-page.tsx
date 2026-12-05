@@ -69,13 +69,17 @@ export function VideoPage({ id }: { id: string }) {
         </span>
       </div>
 
-      <input
+      {/* Wraps onto more lines on a phone instead of cutting the title off. */}
+      <textarea
         value={title}
+        rows={1}
         onChange={(e) => {
-          setTitle(e.target.value);
-          if (e.target.value.trim()) autosave.save({ title: e.target.value });
+          const t = e.target.value.replace(/\n/g, " ");
+          setTitle(t);
+          if (t.trim()) autosave.save({ title: t });
         }}
-        className="page-title w-full bg-transparent outline-none placeholder:text-tertiary"
+        onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+        className="page-title block w-full resize-none bg-transparent outline-none [field-sizing:content] placeholder:text-tertiary"
         placeholder="Title"
         aria-label="Title"
         data-large
@@ -156,7 +160,7 @@ export function VideoPage({ id }: { id: string }) {
       {v.sourceUrl && (
         <a href={v.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex max-w-full items-center gap-1.5 text-[13px] text-primary">
           <ExternalLink className="size-3.5 shrink-0" />
-          <span className="truncate">Based on {v.sourceCreator ? `@${v.sourceCreator}` : new URL(v.sourceUrl).hostname}</span>
+          <span className="truncate">Based on {v.sourceCreator ? `@${v.sourceCreator.replace(/^@/, "")}` : new URL(v.sourceUrl).hostname}</span>
         </a>
       )}
 

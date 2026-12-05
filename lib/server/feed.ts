@@ -170,6 +170,7 @@ export type FeedQuery = {
   sort?: "latest" | "views" | "ratio" | "engagement";
   q?: string;
   creatorId?: string;
+  format?: "all" | "short" | "long" | "post";
   limit?: number;
 };
 
@@ -183,6 +184,7 @@ export function feedPosts(query: FeedQuery = {}): FeedPost[] {
     .filter((r) => !days || (r.published_at ?? 0) >= now - days * DAY)
     .filter((r) => !query.platform || query.platform === "all" || r.platform === query.platform)
     .filter((r) => !query.creatorId || r.owner_id === query.creatorId)
+    .filter((r) => !query.format || query.format === "all" || r.format === query.format)
     .filter((r) => !q || r.title.toLowerCase().includes(q) || creators.get(r.owner_id)!.handle.toLowerCase().includes(q))
     .map((r): FeedPost => {
       const c = creators.get(r.owner_id)!;

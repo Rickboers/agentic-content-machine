@@ -177,7 +177,7 @@
   /* 16px inputs on phones, so iOS doesn't zoom in. */
   @media (max-width: 767px) {
     input:not([data-large]),
-    textarea,
+    textarea:not([data-large]),
     select {
       font-size: 16px !important;
     }

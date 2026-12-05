@@ -68,7 +68,7 @@ async function feedJob(now: number) {
     const best = outliers.sort((a, b) => b.ratio - a.ratio)[0];
     await notify(
       "outliers",
-      outliers.length === 1 ? `@${best.handle} has a post at ${best.ratio.toFixed(1)}× their usual` : `${outliers.length} posts are taking off in your Feed`,
+      outliers.length === 1 ? `@${best.handle.replace(/^@/, "")} has a post at ${best.ratio.toFixed(1)}× their usual` : `${outliers.length} posts are taking off in your Feed`,
       `${compact(best.views)} views: ${best.title.replace(/\s+/g, " ").slice(0, 120)}`,
       "/feed?sort=ratio",
     );

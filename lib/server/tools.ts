@@ -5,7 +5,7 @@ import { z } from "zod";
 import { STAGE_IDS, type Stage } from "@/lib/types";
 import { addCreator, feedPosts, getFeedPost, listCreators, refreshCreator, removeCreator } from "./feed";
 import { growthSummary } from "./growth";
-import { notify } from "./notify";
+import { notify, pushDeviceCount } from "./notify";
 import { postingStatus } from "./posting";
 import { getSettings, updateSettings } from "./settings";
 import { activeProvider, setActiveProvider, setProviderKey } from "./providers";
@@ -14,7 +14,7 @@ import { checkAccount, setAccount } from "./growth";
 import { s3Config, saveS3Config, testS3 } from "./storage";
 import { isValidTimeZone } from "@/lib/time";
 import {
-  addComment, createUpload, createVideo, finishUpload, getVideo, listComments, listEditVersions, listScriptVersions,
+  addComment, commentVideoId, createUpload, createVideo, finishUpload, getVideo, listComments, listEditVersions, listScriptVersions,
   listVideos, moveVideo, pipeline, saveScriptVersion, setArchived, setPosted, setReady, updateComment, updateVideo,
 } from "./videos";
 
@@ -42,11 +42,20 @@ function slimVideo(v: ReturnType<typeof getVideo>, ctx: ToolContext) {
 
 const platform = z.enum(["instagram", "tiktok", "youtube", "x"]);
 
+/** One shape for a comment everywhere the tools return one. */
+function slimComment(c: ReturnType<typeof listComments>[number], videoId: string) {
+  return {
+    id: c.id, on: c.target, quote: c.quote, atSeconds: c.atSeconds,
+    editVersion: c.versionId ? listEditVersions(videoId).find((e) => e.id === c.versionId)?.number ?? null : null,
+    body: c.body, reply: c.reply, resolved: !!c.resolvedAt, by: c.author,
+  };
+}
+
 export const TOOLS = [
   tool({
     name: "get_setup_status",
     description:
-      "Setup checklist and live checks: which steps are done, whether TikHub (with balance) and the storage bucket actually work, and what to do next. Use it to set the machine up for the owner, and again to verify.",
+      "Setup checklist and live checks (ok true = works, false = broken, null = not set up or optional, nothing wrong): which steps are done, whether TikHub (with balance) and the storage bucket actually work, and what to do next. Use it to set the machine up for the owner, and again to verify.",
     input: z.object({}),
     run: () => runChecks(),
   }),
@@ -157,11 +166,7 @@ export const TOOLS = [
           id: e.id, number: e.number, name: e.name, note: e.note, durationSeconds: e.duration, width: e.width, height: e.height,
           reviewLink: videoLink(ctx, v.id, `?tab=edit&v=${e.number}`),
         })),
-        comments: listComments(v.id).map((c) => ({
-          id: c.id, on: c.target, quote: c.quote, atSeconds: c.atSeconds,
-          editVersion: c.versionId ? listEditVersions(v.id).find((e) => e.id === c.versionId)?.number ?? null : null,
-          body: c.body, reply: c.reply, resolved: !!c.resolvedAt, by: c.author,
-        })),
+        comments: listComments(v.id).map((c) => slimComment(c, v.id)),
       };
     },
   }),
@@ -183,16 +188,26 @@ export const TOOLS = [
   tool({
     name: "update_video",
     description:
-      "Change a video's title, format, script, notes or post package. A new script is saved as a numbered version automatically, so the owner can compare and roll back. Post package: { instagram: { fields: { caption } }, tiktok: { fields: { caption } }, youtube_short: { fields: { title, description } }, youtube: { fields: { title, description, tags } } }.",
+      "Change a video's title, format, script, notes or post package. A new script is saved as the next numbered version (with your note), so the owner can compare and roll back; the result says which version. Post package keys: instagram { caption }, tiktok { caption }, youtube_short { title, description } for shorts; youtube { title, description, tags } for long videos, e.g. { instagram: { fields: { caption } } }. The result echoes the saved package.",
     input: z.object({
       video_id: id,
       title: z.string().optional(),
       format: z.enum(["short", "long"]).optional(),
       script: z.string().optional().describe("The whole script, plain text"),
+      script_note: z.string().max(500).optional().describe("What changed in this script version, e.g. 'Punchier hook, cut the intro'"),
       notes: z.string().optional(),
       post: z.record(z.string(), z.object({ fields: z.record(z.string(), z.string()).optional(), link: z.string().optional() })).optional(),
     }),
-    run: (a, ctx) => slimVideo(updateVideo(a.video_id, { title: a.title, format: a.format, script: a.script, notes: a.notes, post: a.post }, "agent"), ctx),
+    run: (a, ctx) => {
+      const before = listScriptVersions(a.video_id)[0]?.number ?? 0;
+      const v = updateVideo(a.video_id, { title: a.title, format: a.format, script: a.script, notes: a.notes, post: a.post }, "agent", a.script_note);
+      const latest = listScriptVersions(a.video_id)[0];
+      return {
+        ...slimVideo(v, ctx),
+        ...(a.script !== undefined ? { scriptSaved: true, scriptVersion: latest && latest.number > before ? latest.number : "unchanged" } : {}),
+        ...(a.post ? { post: v.post } : {}),
+      };
+    },
   }),
   tool({
     name: "move_video",
@@ -202,7 +217,8 @@ export const TOOLS = [
   }),
   tool({
     name: "set_video_status",
-    description: "Mark a video ready to post (packaged, waiting), posted, or archived. Only mark posted when the owner says it went out.",
+    description:
+      "Mark a video ready to post (packaged, waiting; this also moves it to the post stage), posted (also moves it to post), or archived. Only mark posted when the owner says it went out.",
     input: z.object({ video_id: id, ready: z.boolean().optional(), posted: z.boolean().optional(), archived: z.boolean().optional() }),
     run: (a, ctx) => {
       if (a.ready !== undefined) setReady(a.video_id, a.ready);
@@ -231,14 +247,17 @@ export const TOOLS = [
     run: (a) => {
       const version = a.version_number ? listEditVersions(a.video_id).find((e) => e.number === a.version_number) : undefined;
       if (a.version_number && !version) throw Error(`There is no edit version ${a.version_number}.`);
-      return addComment(a.video_id, { body: a.body, quote: a.quote, versionId: version?.id, atSeconds: a.at_seconds, target: version ? "edit" : "script" }, "agent");
+      return slimComment(addComment(a.video_id, { body: a.body, quote: a.quote, versionId: version?.id, atSeconds: a.at_seconds, target: version ? "edit" : "script" }, "agent"), a.video_id);
     },
   }),
   tool({
     name: "resolve_comment",
     description: "Reply to a comment with what you changed, and mark it resolved (or reopen it with resolved: false).",
     input: z.object({ comment_id: id, reply: z.string().max(5000).optional(), resolved: z.boolean().default(true) }),
-    run: (a) => updateComment(a.comment_id, { reply: a.reply, resolved: a.resolved }),
+    run: (a) => {
+      const c = updateComment(a.comment_id, { reply: a.reply, resolved: a.resolved });
+      return slimComment(c, commentVideoId(c.id));
+    },
   }),
   tool({
     name: "start_upload",
@@ -249,12 +268,13 @@ export const TOOLS = [
       filename: z.string().min(1).max(200),
       kind: z.enum(["edit", "thumbnail"]).default("edit"),
       content_type: z.string().optional().describe("Defaults from the file name: video/mp4, video/quicktime, image/jpeg, image/png"),
+      local_path: z.string().max(1000).optional().describe("Full path of the file on your machine, so the returned curl command works from any folder"),
     }),
     run: async (a, ctx) => {
       const up = await createUpload(a.video_id, a.kind, a.filename, a.content_type, ctx.baseUrl);
       return {
         ...up,
-        curl: `curl -f -X PUT -H "content-type: ${up.headers["content-type"]}" --upload-file "${a.filename}" "${up.url}"`,
+        curl: `curl -f -X PUT -H "content-type: ${up.headers["content-type"]}" --upload-file "${(a.local_path ?? a.filename).replace(/"/g, '\\"')}" "${up.url}"`,
         next: "When the PUT succeeds, call finish_upload with this uploadId.",
       };
     },
@@ -280,16 +300,17 @@ export const TOOLS = [
   tool({
     name: "list_feed",
     description:
-      "Posts from the creators the owner follows, with views, engagement and timesUsual (views against that creator's usual, allowing for age; 3+ is a stand-out). Use it to find ideas that are working right now.",
+      "Posts from the creators the owner follows, with views, engagement and timesUsual (views against that creator's usual, allowing for age; 3+ is a stand-out; sort 'ratio' sorts by it). Use it to find ideas that are working right now. Use format 'short' when looking for short-form ideas. Fields a platform doesn't give (YouTube likes and comments) are null.",
     input: z.object({
       days: z.number().int().min(0).max(365).default(14).describe("0 = all time"),
       platform: z.enum(["all", "instagram", "tiktok", "youtube", "x"]).default("all"),
-      sort: z.enum(["latest", "views", "ratio", "engagement"]).default("ratio"),
+      format: z.enum(["all", "short", "long", "post"]).default("all").describe("short = Reels/TikToks/Shorts, long = YouTube videos, post = X"),
+      sort: z.enum(["latest", "views", "ratio", "engagement"]).default("ratio").describe("ratio = timesUsual"),
       query: z.string().optional(),
       limit: z.number().int().min(1).max(100).default(20),
     }),
     run: (a) =>
-      feedPosts({ days: a.days, platform: a.platform, sort: a.sort, q: a.query, limit: a.limit }).map((p) => ({
+      feedPosts({ days: a.days, platform: a.platform, format: a.format, sort: a.sort, q: a.query, limit: a.limit }).map((p) => ({
         id: p.id, platform: p.platform, url: p.url, creator: p.creator.handle, format: p.format,
         publishedAt: p.publishedAt ? new Date(p.publishedAt).toISOString() : null, views: p.views, likes: p.likes,
         comments: p.comments, engagement: p.engagement, timesUsual: p.ratio, caption: p.title.slice(0, 600),
@@ -297,13 +318,13 @@ export const TOOLS = [
   }),
   tool({
     name: "add_feed_post_to_ideas",
-    description: "Turn a feed post into a video idea that credits it as the source.",
+    description: "Turn a feed post into an idea on the owner's board, crediting the post as its source.",
     input: z.object({ post_id: z.string(), title: z.string().optional(), format: z.enum(["short", "long"]).optional() }),
     run: (a, ctx) => {
       const p = getFeedPost(a.post_id);
       return slimVideo(
         createVideo({
-          title: a.title || p.title.split("\n")[0].slice(0, 100) || `Idea from @${p.handle}`,
+          title: a.title || p.title.split("\n")[0].slice(0, 100) || `Idea from @${p.handle.replace(/^@/, "")}`,
           format: a.format ?? (p.format === "long" ? "long" : "short"),
           sourceUrl: p.url,
           sourceTitle: p.title.slice(0, 1000),
@@ -354,7 +375,8 @@ export const TOOLS = [
     input: z.object({ title: z.string().min(1).max(200), body: z.string().max(1000).optional(), path: z.string().startsWith("/").optional().describe("A page in the app, e.g. /videos/abc") }),
     run: async (a) => {
       await notify("agent", a.title, a.body, a.path);
-      return { ok: true };
+      const devices = pushDeviceCount();
+      return { bell: true, phonePush: devices > 0 ? `sent to ${devices} device${devices > 1 ? "s" : ""}` : "no devices have notifications turned on yet, so only the bell shows it" };
     },
   }),
 ];

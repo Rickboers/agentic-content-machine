@@ -88,6 +88,7 @@ export function updateVideo(
   id: string,
   patch: Partial<{ title: string; format: Format; script: string; notes: string; post: PostPackage; sourceUrl: string | null }>,
   author: "you" | "agent" = "you",
+  scriptNote?: string,
 ) {
   const v = row(id);
   const sets: string[] = [];
@@ -112,7 +113,7 @@ export function updateVideo(
   sets.push("updated_at = ?"); vals.push(Date.now());
   run(`UPDATE videos SET ${sets.join(", ")} WHERE id = ?`, ...vals, id);
   // An agent's script change is always kept as its own version, so nothing is lost.
-  if (author === "agent" && patch.script !== undefined && patch.script !== v.script) saveScriptVersion(id, "Written by an agent", "agent");
+  if (author === "agent" && patch.script !== undefined && patch.script !== v.script) saveScriptVersion(id, scriptNote?.trim() || "Written by an agent", "agent");
   return getVideo(id);
 }
 
@@ -234,6 +235,8 @@ export function updateComment(id: string, patch: { body?: string; reply?: string
   if (patch.resolved !== undefined) run("UPDATE comments SET resolved_at = ? WHERE id = ?", patch.resolved ? Date.now() : null, id);
   return listComments(c.video_id).find((x) => x.id === id)!;
 }
+
+export const commentVideoId = (id: string) => get<{ video_id: string }>("SELECT video_id FROM comments WHERE id = ?", id)?.video_id ?? "";
 
 export function deleteComment(id: string) {
   run("DELETE FROM comments WHERE id = ?", id);
