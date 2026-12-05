@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
-import { COOKIE, agentTokenValid, sessionValid } from "./auth";
+import { COOKIE, agentTokenValid, passwordless, sessionValid } from "./auth";
 import { ensureJobs } from "./jobs";
 
 export class HttpError extends Error {
@@ -25,6 +25,21 @@ export function ownerOnly(who: Caller) {
 }
 
 export type Caller = "owner" | "agent";
+
+/**
+ * With no password (the owner's own computer), an agent on this same computer
+ * may use MCP with just the address. Only for requests that are clearly not
+ * from a web page: addressed to localhost (stops DNS-rebinding), with no
+ * Origin or Sec-Fetch-Site header (browsers always send one) and a JSON body
+ * (a website can't send that to another site without permission).
+ */
+export function localAgent(req: NextRequest) {
+  if (!passwordless()) return false;
+  const host = (req.headers.get("host") ?? "").replace(/:\d+$/, "").toLowerCase();
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) return false;
+  if (req.headers.get("origin") || req.headers.get("sec-fetch-site")) return false;
+  return (req.headers.get("content-type") ?? "").includes("application/json");
+}
 
 /** Who is calling: the signed-in owner (cookie) or an agent (bearer token). */
 export function caller(req: NextRequest): Caller | null {

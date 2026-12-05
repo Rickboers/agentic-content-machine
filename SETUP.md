@@ -62,7 +62,13 @@ If anyone other than the owner could reach the app before they choose a password
 
 Then **Home → Get set up** mirrors the rest of this runbook.
 
-To keep going over MCP, the owner makes an agent token in **Settings → Agents** (the token is shown once) and connects your client: see [docs/agents.md](docs/agents.md). From then on you can use the MCP tools named below.
+**Connect yourself over MCP** so you can do the rest with the tools named below:
+
+- In a terminal in the app's folder: `npm run connect -- --claude` (Claude Code), `--cursor` (Cursor), `--folder <dir>`, or no flag to print the address, a token and configs for any client. With Docker: `docker compose exec app node scripts/connect.mjs` and run the command it prints on the host.
+- With no password on the owner's computer, no token is needed: connect to `http://localhost:3000/api/mcp` (this repo's `.mcp.json` already does, as `content-machine-local`).
+- Otherwise the owner can press Home → Get set up → Connect your AI agent.
+
+**Check:** the `get_setup_status` tool answers.
 
 ## 4. TikHub (optional: for Feed and Growth)
 

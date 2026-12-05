@@ -2,7 +2,15 @@
 
 Any AI agent can work in the machine: read the Feed, write and revise scripts, answer comments, upload edit versions and notify you. It connects over the [Model Context Protocol](https://modelcontextprotocol.io) (MCP) or plain REST, with a token you control.
 
-## 0. The quick way: a pre-connected editing folder
+## 0. Quick ways
+
+**One command.** In the app's folder: `npm run connect -- --claude` makes a token and adds the server to Claude Code for every folder. `--cursor` adds it to Cursor, `--folder <dir>` writes that folder's `.mcp.json`, and no flag prints the address, a token and configs for any other client. With Docker: `docker compose exec app node scripts/connect.mjs`, then run the printed command on your computer.
+
+**No token on your own computer.** With no password set, an agent on the same computer can use just `http://localhost:3000/api/mcp`. This is only allowed for requests addressed to localhost that don't come from a web page (no Origin or Sec-Fetch-Site header, JSON body), so websites you visit can't use it. This repo's `.mcp.json` connects agents working in it this way, as `content-machine-local`.
+
+**In the app.** Home → Get set up → Connect your AI agent shows ready configs; Settings → Agents makes and revokes tokens.
+
+### A pre-connected editing folder
 
 Home → Get set up → **Set up your editing folder** makes a setup command for the folder where you edit. Paste it in a terminal there: it writes `AGENTS.md` (the editing workflow) and `.mcp.json` (this app's address and a token just for that folder), and keeps `.mcp.json` out of git. Claude Code reads `.mcp.json` by itself and asks once to allow the `content-machine` server; after that the agent is connected and knows what to do. Other clients can use the same address and token.
 

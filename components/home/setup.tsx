@@ -267,21 +267,72 @@ function NotificationsStep({ onDone }: { onDone: () => void }) {
 }
 
 function AiStep({ onDone }: { onDone: () => void }) {
-  void onDone;
+  const [token, setToken] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [origin] = useState(() => (typeof window === "undefined" ? "" : window.location.origin));
+  const url = `${origin}/api/mcp`;
+  const claude = `claude mcp add --scope user --transport http content-machine ${url} --header "Authorization: Bearer ${token}"`;
+  const json = JSON.stringify({ mcpServers: { "content-machine": { type: "http", url, headers: { Authorization: `Bearer ${token}` } } } }, null, 2);
   return (
     <>
       <DialogHeader>
         <DialogTitle>Connect your AI agent (optional)</DialogTitle>
         <DialogDescription>
-          Everything works without AI. With it, the agent you already use (Claude Code, ChatGPT, Cursor, Codex…) connects over MCP: it can suggest ideas from your Feed, write and fix scripts from your comments, and upload new edit versions. No API key needed here.
+          The agent you already use (Claude Code, Cursor, Codex, Claude Desktop…) works in this app over MCP: ideas from your Feed, scripts from your comments, new edit versions. No API key needed here.
         </DialogDescription>
       </DialogHeader>
-      <DialogFooter>
-        <Button asChild>
-          <Link href="/settings#agents">Set up agent access</Link>
-        </Button>
-      </DialogFooter>
+      {!token ? (
+        <>
+          <p className="text-[13px] text-muted-foreground">
+            Fastest from a terminal in the app&apos;s folder: <code className="rounded bg-raised px-1">npm run connect -- --claude</code> adds it to Claude Code for you. Or connect any agent here:
+          </p>
+          <DialogFooter>
+            <Button
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const r = await act(() => request<{ token: string }>("/api/settings/token", { body: { name: "AI agent" } }));
+                setBusy(false);
+                if (r) {
+                  setToken(r.token);
+                  onDone();
+                }
+              }}
+            >
+              <Bot /> {busy ? "Connecting…" : "Connect an agent"}
+            </Button>
+          </DialogFooter>
+        </>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-[13px] font-medium text-warning">Copy what you need now: the token isn&apos;t shown again (you can always make a new one).</p>
+          <Snippet label="Claude Code: paste in a terminal" value={claude} />
+          <Snippet label="Cursor, Claude Desktop, VS Code and others: MCP config" value={json} />
+        </div>
+      )}
     </>
+  );
+}
+
+function Snippet({ label, value }: { label: string; value: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between">
+        <span className="text-[13px] font-medium">{label}</span>
+        <Button
+          size="xs"
+          variant="secondary"
+          onClick={async () => {
+            await navigator.clipboard.writeText(value).catch(() => toast.error("Couldn't copy"));
+            setDone(true);
+          }}
+        >
+          {done ? <Check /> : <Copy />} {done ? "Copied" : "Copy"}
+        </Button>
+      </div>
+      <pre className="max-h-36 overflow-y-auto rounded-xl bg-raised p-2.5 font-mono text-[11px] break-all whitespace-pre-wrap">{value}</pre>
+    </div>
   );
 }
 

@@ -97,11 +97,17 @@ Keys and the bucket can go in `.env` or be saved in **Settings** (or by your age
 
 ## Connect your AI agent (MCP)
 
-Your agent works in the app over MCP: it reads the Feed, writes and fixes scripts, answers comments, uploads edit versions and pings you. Two ways to connect:
+Your agent works in the app over MCP: it reads the Feed, writes and fixes scripts, answers comments, uploads edit versions and pings you. It sets itself up:
 
-**A ready editing folder (easiest).** Home → Get set up → **Set up your editing folder** gives you one command to paste in the folder where you edit. It writes `AGENTS.md` (how to edit and deliver versions) and `.mcp.json` (this app's address and a token for that folder). Start Claude Code there, allow the `content-machine` server once, and it's connected and knows the workflow.
+**One command (any agent's terminal, or yours).** In the app's folder: `npm run connect -- --claude` adds it to Claude Code for every folder (`--cursor` for Cursor, `--folder <dir>` writes a `.mcp.json` there, nothing prints the configs for any other client). With Docker: `docker compose exec app node scripts/connect.mjs`, then run the command it prints.
 
-**Any client, by hand.** Make a token in **Settings → Agents** (one per agent, each revocable), then add the server. For Claude Code:
+**On your own computer with no password,** an agent on the same computer needs no token at all: the address `http://localhost:3000/api/mcp` is enough. Agents working inside this repo pick that up from its `.mcp.json`.
+
+Or:
+
+**A ready editing folder.** Home → Get set up → **Set up your editing folder** gives you one command to paste in the folder where you edit. It writes `AGENTS.md` (how to edit and deliver versions) and `.mcp.json` (this app's address and a token for that folder). Start Claude Code there, allow the `content-machine` server once, and it's connected and knows the workflow.
+
+**In the app.** Home → Get set up → **Connect your AI agent** makes a token and shows ready configs to copy. Or make one in **Settings → Agents** (one per agent, each revocable), then add the server. For Claude Code:
 
 ```bash
 claude mcp add --transport http content-machine https://<your-address>/api/mcp \

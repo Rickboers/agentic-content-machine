@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { agentTokenValid } from "@/lib/server/auth";
-import { appUrl } from "@/lib/server/api";
+import { appUrl, localAgent } from "@/lib/server/api";
 import { callTool, toolList } from "@/lib/server/tools";
 import { ensureJobs } from "@/lib/server/jobs";
 
@@ -14,10 +14,12 @@ Find ideas with list_feed (sort ratio = posts beating their creator's usual). Ne
 
 type Rpc = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
 
-// Agents only: the bearer token from Settings → Agents.
+// Agents only: a bearer token from Settings → Agents, or (no password, same
+// computer) just the address; see localAgent.
 function authorized(req: NextRequest) {
   const auth = req.headers.get("authorization");
-  return !!auth?.startsWith("Bearer ") && agentTokenValid(auth.slice(7).trim());
+  if (auth?.startsWith("Bearer ")) return agentTokenValid(auth.slice(7).trim());
+  return localAgent(req);
 }
 
 async function handle(msg: Rpc, req: NextRequest) {

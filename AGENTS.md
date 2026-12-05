@@ -30,6 +30,7 @@ DATA_DIR=./demo-data npm run seed:demo   # made-up demo data in a fresh folder
 | `lib/server/storage.ts` | Media on disk or in an S3-compatible bucket (from `.env` or saved in Settings). |
 | `lib/server/checks.ts`, `scripts/doctor.mjs` | Live setup checks, for Settings, the `get_setup_status` tool and the terminal. Keep them in step. |
 | `SETUP.md`, `llms.txt` | The setup runbook agents follow, and the index for AI readers. Update them when setup changes. |
+| `scripts/connect.mjs`, `.mcp.json` | `npm run connect` makes a token and adds the MCP server to an agent; the repo's `.mcp.json` connects agents working here to a local app with no password. |
 | `lib/types.ts`, `lib/time.ts`, `lib/format.ts` | Shared types, time-zone days, display helpers. |
 | `components/ui/` | shadcn/ui components, restyled to look like Apple's system apps. |
 | `templates/editing-folder/AGENTS.md` | Starter instructions for an agent editing on the owner's computer. |
