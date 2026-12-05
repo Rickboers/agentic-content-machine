@@ -4,7 +4,7 @@
 import crypto from "node:crypto";
 import { STAGE_IDS, type Comment, type EditVersion, type Format, type PostPackage, type ScriptVersion, type Stage, type Video } from "@/lib/types";
 import { all, get, newId, run, tx } from "./db";
-import { bad, notFound } from "./api";
+import { bad, isWebUrl, notFound } from "./api";
 import { contentTypeOf, deleteFile, fileName, fileSize, fileUrl, signedPut } from "./storage";
 
 const DAY = 864e5;
@@ -65,6 +65,7 @@ export function createVideo(input: {
   if (!title) throw bad("Give the video a title.");
   const stage = input.stage ?? "idea";
   if (!STAGE_IDS.includes(stage)) throw bad("Unknown stage.");
+  if (input.sourceUrl && !isWebUrl(input.sourceUrl)) throw bad("The source link must start with http:// or https://.");
   if (input.sourceUrl) {
     const dupe = get<{ id: string }>("SELECT id FROM videos WHERE source_url = ? AND archived_at IS NULL", input.sourceUrl);
     if (dupe) return getVideo(dupe.id);
@@ -100,7 +101,10 @@ export function updateVideo(
   if (patch.format !== undefined) { sets.push("format = ?"); vals.push(patch.format === "long" ? "long" : "short"); }
   if (patch.script !== undefined) { sets.push("script = ?"); vals.push(patch.script.slice(0, 200000)); }
   if (patch.notes !== undefined) { sets.push("notes = ?"); vals.push(patch.notes.slice(0, 100000)); }
-  if (patch.sourceUrl !== undefined) { sets.push("source_url = ?"); vals.push(patch.sourceUrl); }
+  if (patch.sourceUrl !== undefined) {
+    if (patch.sourceUrl && !isWebUrl(patch.sourceUrl)) throw bad("The source link must start with http:// or https://.");
+    sets.push("source_url = ?"); vals.push(patch.sourceUrl);
+  }
   if (patch.post !== undefined) {
     let current: PostPackage = {};
     try { current = JSON.parse(v.post_json); } catch {}

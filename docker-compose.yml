@@ -3,7 +3,7 @@
 services:
   app:
     build: .
-    # Or use a published image: image: ghcr.io/<owner>/agentic-content-machine:latest
+    # Or use a published image: image: ghcr.io/rickboers/agentic-content-machine:latest
     restart: unless-stopped
     env_file:
       - path: .env

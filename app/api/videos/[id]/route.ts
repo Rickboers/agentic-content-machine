@@ -9,7 +9,7 @@ const Patch = z.object({
   format: z.enum(["short", "long"]).optional(),
   script: z.string().max(200000).optional(),
   notes: z.string().max(100000).optional(),
-  sourceUrl: z.string().url().nullable().optional(),
+  sourceUrl: z.string().regex(/^https?:\/\/\S+$/i, "An http(s) link").nullable().optional(),
   position: z.number().optional(),
   post: z.record(z.string(), z.object({ fields: z.record(z.string(), z.string()).optional(), link: z.string().optional(), postedAt: z.number().nullable().optional() })).optional(),
 });

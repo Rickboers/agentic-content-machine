@@ -3,6 +3,7 @@ import * as webpush from "web-push";
 import type { Notification, Settings } from "@/lib/types";
 import { all, get, run } from "./db";
 import { getSettings, internal } from "./settings";
+import { isAppPath } from "./api";
 
 export type Kind = keyof Settings["notify"] | "agent" | "system";
 
@@ -51,6 +52,8 @@ async function push(payload: { title: string; body?: string | null; url?: string
 
 /** Ring the bell (and devices). Kinds the owner turned off stay quiet. */
 export async function notify(kind: Kind, title: string, body?: string | null, url?: string | null) {
+  // Notifications only ever open pages inside the app.
+  if (url && !isAppPath(url)) url = null;
   const s = getSettings();
   if (kind in s.notify && !s.notify[kind as keyof Settings["notify"]]) return;
   run("INSERT INTO notifications (kind, title, body, url, created_at) VALUES (?, ?, ?, ?, ?)", kind, title.slice(0, 200), body?.slice(0, 1000) ?? null, url ?? null, Date.now());

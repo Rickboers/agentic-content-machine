@@ -5,7 +5,7 @@ import { s3Config, saveS3Config, testS3 } from "@/lib/server/storage";
 // Bucket settings (Cloudflare R2 or any S3-compatible storage). They're tested
 // before saving. Values set in the environment win and can't be changed here.
 const Config = z.object({
-  endpoint: z.string().url(),
+  endpoint: z.string().regex(/^https?:\/\/\S+$/i, "An http(s) address"),
   bucket: z.string().min(3).max(63),
   accessKeyId: z.string().min(8),
   secretAccessKey: z.string().min(16),

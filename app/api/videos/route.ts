@@ -15,6 +15,6 @@ const Create = z.object({
   stage: z.enum(STAGE_IDS as [Stage, ...Stage[]]).optional(),
   notes: z.string().max(100000).optional(),
   script: z.string().max(200000).optional(),
-  sourceUrl: z.string().url().optional().nullable(),
+  sourceUrl: z.string().regex(/^https?:\/\/\S+$/i, "An http(s) link").optional().nullable(),
 });
 export const POST = api(async (req) => createVideo(Create.parse(await body(req))));

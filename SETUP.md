@@ -31,7 +31,7 @@ Ask the owner:
 Needs either Docker (Docker Desktop on Mac or Windows) with Compose 2.24+, or Node 22.13+.
 
 ```bash
-git clone https://github.com/<owner>/agentic-content-machine.git
+git clone https://github.com/Rickboers/agentic-content-machine.git
 cd agentic-content-machine
 cp .env.example .env
 ```

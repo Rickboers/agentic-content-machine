@@ -75,7 +75,7 @@ export const TOOLS = [
     description:
       "Keep edit versions and pictures in an S3-compatible bucket (recommended: Cloudflare R2) instead of the server's disk. Tests write, read and delete before saving. For R2 the endpoint is https://<ACCOUNT_ID>.r2.cloudflarestorage.com and the token needs Object Read & Write on the bucket. Never repeat the secret in chat.",
     input: z.object({
-      endpoint: z.string().url(),
+      endpoint: z.string().regex(/^https?:\/\/\S+$/i, "An http(s) address"),
       bucket: z.string().min(3).max(63),
       access_key_id: z.string().min(8),
       secret_access_key: z.string().min(16),
@@ -179,7 +179,7 @@ export const TOOLS = [
       stage: stage.optional(),
       script: z.string().optional(),
       notes: z.string().optional().describe("Hook, angle, references, links"),
-      source_url: z.string().url().optional(),
+      source_url: z.string().regex(/^https?:\/\/\S+$/i, "An http(s) link").optional(),
     }),
     // An idea an agent comes up with is marked as a suggestion (the sparkle on its card).
     run: (a, ctx) =>
@@ -274,7 +274,7 @@ export const TOOLS = [
       const up = await createUpload(a.video_id, a.kind, a.filename, a.content_type, ctx.baseUrl);
       return {
         ...up,
-        curl: `curl -f -X PUT -H "content-type: ${up.headers["content-type"]}" --upload-file "${(a.local_path ?? a.filename).replace(/"/g, '\\"')}" "${up.url}"`,
+        curl: `curl -f -X PUT -H "content-type: ${up.headers["content-type"]}" --upload-file '${(a.local_path ?? a.filename).replace(/'/g, "'\\''")}' "${up.url}"`,
         next: "When the PUT succeeds, call finish_upload with this uploadId.",
       };
     },
@@ -372,7 +372,7 @@ export const TOOLS = [
   tool({
     name: "send_notification",
     description: "Notify the owner (bell and phone push). Use it for things they asked to hear about, not routine progress.",
-    input: z.object({ title: z.string().min(1).max(200), body: z.string().max(1000).optional(), path: z.string().startsWith("/").optional().describe("A page in the app, e.g. /videos/abc") }),
+    input: z.object({ title: z.string().min(1).max(200), body: z.string().max(1000).optional(), path: z.string().regex(/^\/(?![\/\\])\S*$/, "A page in this app, starting with one /").optional().describe("A page in the app, e.g. /videos/abc") }),
     run: async (a) => {
       await notify("agent", a.title, a.body, a.path);
       const devices = pushDeviceCount();

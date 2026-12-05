@@ -12,6 +12,11 @@ export class HttpError extends Error {
   }
 }
 export const notFound = (what = "Not found") => new HttpError(404, what);
+
+/** Only plain web links: no javascript:, data: or other schemes. */
+export const isWebUrl = (u: string) => /^https?:\/\/[^\s]+$/i.test(u);
+/** A page inside this app, like /videos/abc (never //other-site). */
+export const isAppPath = (p: string) => /^\/(?![\/\\])[^\s]*$/.test(p);
 export const bad = (message: string) => new HttpError(400, message);
 
 /** Some changes are for the owner only, never an agent token. */

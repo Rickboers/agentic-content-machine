@@ -33,8 +33,8 @@ On your phone it's an app: add it to your Home Screen for a tab bar, dark mode a
 
 The setup is written for AI agents to follow: **[SETUP.md](SETUP.md)** is a step-by-step runbook with a check after every step, `npm run doctor` verifies everything, and once the app runs, agents finish the setup over MCP. Give your agent one of these:
 
-- **Claude Code, Codex or any terminal agent:** "Clone https://github.com/<owner>/agentic-content-machine and follow its SETUP.md to set it up on this computer. Ask me before you create accounts or pay for anything, and never show my keys in the chat."
-- **Claude in Chrome, a ChatGPT agent, or any browser agent:** "Open https://github.com/<owner>/agentic-content-machine/blob/main/SETUP.md and do the browser parts with me: the TikHub key and the Cloudflare R2 bucket. Then paste them into my Content Machine at http://localhost:3000 under Settings → Data source and Settings → Storage."
+- **Claude Code, Codex or any terminal agent:** "Clone https://github.com/Rickboers/agentic-content-machine and follow its SETUP.md to set it up on this computer. Ask me before you create accounts or pay for anything, and never show my keys in the chat."
+- **Claude in Chrome, a ChatGPT agent, or any browser agent:** "Open https://github.com/Rickboers/agentic-content-machine/blob/main/SETUP.md and do the browser parts with me: the TikHub key and the Cloudflare R2 bucket. Then paste them into my Content Machine at http://localhost:3000 under Settings → Data source and Settings → Storage."
 - **An agent already connected over MCP:** "Run get_setup_status on my content machine and finish the setup with me."
 
 ## Quick start (Docker)
@@ -42,7 +42,7 @@ The setup is written for AI agents to follow: **[SETUP.md](SETUP.md)** is a step
 You need Docker with Compose v2.24 or newer.
 
 ```bash
-git clone https://github.com/<owner>/agentic-content-machine.git
+git clone https://github.com/Rickboers/agentic-content-machine.git
 cd agentic-content-machine
 cp .env.example .env        # optional: add keys now, or later in Settings
 docker compose up -d
@@ -62,7 +62,7 @@ It runs anywhere Docker or Node runs. Pick by how you work:
 **On your own computer without Docker** (Node 22.13 or newer):
 
 ```bash
-git clone https://github.com/<owner>/agentic-content-machine.git
+git clone https://github.com/Rickboers/agentic-content-machine.git
 cd agentic-content-machine
 npm install
 npm run build

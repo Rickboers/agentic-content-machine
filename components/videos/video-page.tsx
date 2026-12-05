@@ -157,7 +157,7 @@ export function VideoPage({ id }: { id: string }) {
         {v.readyAt && !v.postedAt && <span className="text-[13px] font-medium text-muted-foreground">Ready to post</span>}
       </div>
 
-      {v.sourceUrl && (
+      {v.sourceUrl && /^https?:\/\//i.test(v.sourceUrl) && (
         <a href={v.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex max-w-full items-center gap-1.5 text-[13px] text-primary">
           <ExternalLink className="size-3.5 shrink-0" />
           <span className="truncate">Based on {v.sourceCreator ? `@${v.sourceCreator.replace(/^@/, "")}` : new URL(v.sourceUrl).hostname}</span>
