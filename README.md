@@ -95,9 +95,13 @@ Step-by-step instructions, phone setup and push notification notes: [docs/privat
 
 Keys and the bucket can go in `.env` or be saved in **Settings** (or by your agent over MCP); a value in `.env` always wins. Check them all with **Settings → Connections** or `npm run doctor`. Your own AI agents don't need any of these: they connect with an agent token you make in **Settings → Agents**. Push notification keys are generated on first start. See [.env.example](.env.example) for every option.
 
-## Connect your AI agent
+## Connect your AI agent (MCP)
 
-Make a token in **Settings → Agents**, then add the server to your client. For Claude Code:
+Your agent works in the app over MCP: it reads the Feed, writes and fixes scripts, answers comments, uploads edit versions and pings you. Two ways to connect:
+
+**A ready editing folder (easiest).** Home → Get set up → **Set up your editing folder** gives you one command to paste in the folder where you edit. It writes `AGENTS.md` (how to edit and deliver versions) and `.mcp.json` (this app's address and a token for that folder). Start Claude Code there, allow the `content-machine` server once, and it's connected and knows the workflow.
+
+**Any client, by hand.** Make a token in **Settings → Agents** (one per agent, each revocable), then add the server. For Claude Code:
 
 ```bash
 claude mcp add --transport http content-machine https://<your-address>/api/mcp \
@@ -106,7 +110,7 @@ claude mcp add --transport http content-machine https://<your-address>/api/mcp \
 
 Configs for Cursor, Codex, VS Code, Gemini CLI and Claude Desktop, the full tool list and the REST API: [docs/agents.md](docs/agents.md).
 
-To have an agent edit on your computer and upload each render for review, drop [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md) into your editing folder. The app offers it too, under Home → Get set up → Set up your editing folder.
+The editing folder's AGENTS.md is also in the repo: [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md).
 
 ## How to use it
 

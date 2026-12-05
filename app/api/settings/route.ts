@@ -2,7 +2,7 @@ import { z } from "zod";
 import { api, bad, body } from "@/lib/server/api";
 import { getSettings, updateSettings } from "@/lib/server/settings";
 import { activeProvider, PROVIDERS, providerKeySource, providerLocked } from "@/lib/server/providers";
-import { agentTokenInfo, passwordless } from "@/lib/server/auth";
+import { agentTokens, passwordless } from "@/lib/server/auth";
 import { storageKind } from "@/lib/server/storage";
 import { jobStatus } from "@/lib/server/jobs";
 import { isValidTimeZone } from "@/lib/time";
@@ -15,7 +15,7 @@ export const GET = api(() => ({
     keySource: providerKeySource(),
     options: PROVIDERS.map((p) => ({ id: p.id, name: p.name, website: p.website, pricing: p.pricing, keyEnv: p.keyEnv, platforms: p.platforms })),
   },
-  agentToken: agentTokenInfo() ? { hint: agentTokenInfo()!.hint, createdAt: agentTokenInfo()!.createdAt } : null,
+  agentTokens: agentTokens().map(({ id, name, hint, createdAt }) => ({ id, name, hint, createdAt })),
   storage: storageKind(),
   passwordless: passwordless(),
   jobs: jobStatus(),

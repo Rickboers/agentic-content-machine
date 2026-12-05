@@ -2,9 +2,13 @@
 
 Any AI agent can work in the machine: read the Feed, write and revise scripts, answer comments, upload edit versions and notify you. It connects over the [Model Context Protocol](https://modelcontextprotocol.io) (MCP) or plain REST, with a token you control.
 
+## 0. The quick way: a pre-connected editing folder
+
+Home → Get set up → **Set up your editing folder** makes a setup command for the folder where you edit. Paste it in a terminal there: it writes `AGENTS.md` (the editing workflow) and `.mcp.json` (this app's address and a token just for that folder), and keeps `.mcp.json` out of git. Claude Code reads `.mcp.json` by itself and asks once to allow the `content-machine` server; after that the agent is connected and knows what to do. Other clients can use the same address and token.
+
 ## 1. Make a token
 
-**Settings → Agents → Create token.** Copy it; it's shown once. Making a new one revokes the old one. The same token works for MCP and REST.
+**Settings → Agents → Create token**, with a name (for example "Claude Code on my Mac"). Copy it; it's shown once. Make one per agent or folder, so you can revoke each on its own; making one with the same name replaces it. The same token works for MCP and REST.
 
 The server address is your app address plus `/api/mcp`, for example `https://content.your-tailnet.ts.net/api/mcp`. The agent must be able to reach that address (see [private-access.md](private-access.md)).
 

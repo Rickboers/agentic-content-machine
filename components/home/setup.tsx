@@ -1,6 +1,5 @@
 "use client";
 import { Bell, Bot, Check, ChevronRight, Copy, Download, FolderOpen, KeyRound, Target, TrendingUp, Users } from "lucide-react";
-import { EDITING_AGENTS_MD } from "@/lib/editing-agents";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -286,63 +285,83 @@ function AiStep({ onDone }: { onDone: () => void }) {
   );
 }
 
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function EditingStep({ onDone }: { onDone: () => void }) {
+  const [files, setFiles] = useState<{ agentsMd: string; mcpJson: string; command: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const taken = () => void request("/api/setup/editing", { method: "POST" }).then(onDone, () => null);
   return (
     <>
       <DialogHeader>
         <DialogTitle>Set up your editing folder (optional)</DialogTitle>
         <DialogDescription>
-          Edit on your computer with an AI agent (Claude Code, Codex…). This starter AGENTS.md tells it how: edit with ffmpeg, upload each render here as a new version, handle your comments, and reply with the review link.
+          Edit on your computer with an AI agent (Claude Code, Codex…). This makes the folder&apos;s AGENTS.md (how to edit, upload each render as a new version, handle your comments and reply with the review link) and a .mcp.json that connects the agent to this app straight away.
         </DialogDescription>
       </DialogHeader>
-      <ol className="space-y-2 text-[14px]">
-        <li className="flex gap-2">
-          <span className="font-semibold text-muted-foreground">1.</span>
-          <span>Save AGENTS.md into the folder where you edit, for example <code className="rounded bg-raised px-1 text-[13px]">~/Videos/edits</code>.</span>
-        </li>
-        <li className="flex gap-2">
-          <span className="font-semibold text-muted-foreground">2.</span>
-          <span>
-            Connect your agent to this app once (
-            <Link href="/settings#agents" className="text-primary">
-              Settings → Agents
-            </Link>
-            ).
-          </span>
-        </li>
-        <li className="flex gap-2">
-          <span className="font-semibold text-muted-foreground">3.</span>
-          <span>Open the agent in that folder and ask, for example: &quot;Edit raw/take1.mov into a 40-second short for &apos;My video&apos; and upload it.&quot;</span>
-        </li>
-      </ol>
-      <pre className="max-h-48 overflow-y-auto rounded-xl bg-raised p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap">{EDITING_AGENTS_MD}</pre>
-      <DialogFooter>
-        <Button
-          variant="secondary"
-          onClick={async () => {
-            await navigator.clipboard.writeText(EDITING_AGENTS_MD).catch(() => toast.error("Couldn't copy"));
-            setCopied(true);
-            taken();
-          }}
-        >
-          {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
-        </Button>
-        <Button
-          onClick={() => {
-            const url = URL.createObjectURL(new Blob([EDITING_AGENTS_MD], { type: "text/markdown" }));
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "AGENTS.md";
-            a.click();
-            URL.revokeObjectURL(url);
-            taken();
-          }}
-        >
-          <Download /> Download AGENTS.md
-        </Button>
-      </DialogFooter>
+      {!files ? (
+        <DialogFooter>
+          <Button
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              const r = await act(() => request<{ agentsMd: string; mcpJson: string; command: string }>("/api/setup/editing", { method: "POST" }));
+              setBusy(false);
+              if (r) {
+                setFiles(r);
+                onDone();
+              }
+            }}
+          >
+            <FolderOpen /> {busy ? "Making…" : "Make the folder files"}
+          </Button>
+        </DialogFooter>
+      ) : (
+        <>
+          <ol className="space-y-2 text-[14px]">
+            <li className="flex gap-2">
+              <span className="font-semibold text-muted-foreground">1.</span>
+              <span>
+                Open Terminal in the folder where you edit, for example <code className="rounded bg-raised px-1 text-[13px]">cd ~/Videos/edits</code>.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span className="font-semibold text-muted-foreground">2.</span>
+              <span>Paste the setup command. It writes AGENTS.md, .mcp.json and a one-line CLAUDE.md (so Claude Code reads AGENTS.md), and makes raw, assets, work and renders folders.</span>
+            </li>
+            <li className="flex gap-2">
+              <span className="font-semibold text-muted-foreground">3.</span>
+              <span>
+                Start your agent there (for example <code className="rounded bg-raised px-1 text-[13px]">claude</code>), allow the content-machine server once, and ask: &quot;Edit raw/take1.mov into a 40-second short for &apos;My video&apos; and upload it.&quot;
+              </span>
+            </li>
+          </ol>
+          <p className="text-[12px] text-muted-foreground">.mcp.json holds a token for this folder only (Settings → Agents can revoke it). Keep it out of git; the command adds it to .gitignore.</p>
+          <DialogFooter className="flex-wrap">
+            <Button variant="secondary" size="sm" onClick={() => download("AGENTS.md", files.agentsMd)}>
+              <Download /> AGENTS.md
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => download(".mcp.json", files.mcpJson)}>
+              <Download /> .mcp.json
+            </Button>
+            <Button
+              onClick={async () => {
+                await navigator.clipboard.writeText(files.command).catch(() => toast.error("Couldn't copy"));
+                setCopied(true);
+              }}
+            >
+              {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy setup command"}
+            </Button>
+          </DialogFooter>
+        </>
+      )}
     </>
   );
 }

@@ -23,7 +23,7 @@ type Data = {
     keySource: "env" | "saved" | null;
     options: { id: string; name: string; website: string; pricing: string; keyEnv: string; platforms: string[] }[];
   };
-  agentToken: { hint: string; createdAt: number } | null;
+  agentTokens: { id: string; name: string; hint: string; createdAt: number }[];
   storage: "local" | "s3";
   passwordless: boolean;
   jobs: { name: string; last_run_at: number | null; last_error: string | null }[];
@@ -129,7 +129,7 @@ export function Settings() {
       <ChecksGroup />
 
       <NotificationsGroup settings={s} patch={patch} />
-      <AgentsGroup token={data.agentToken} onChange={() => mutate()} />
+      <AgentsGroup tokens={data.agentTokens} onChange={() => mutate()} />
       <AppearanceGroup />
       <SecurityGroup passwordless={data.passwordless} onChange={() => mutate()} />
 
@@ -455,55 +455,60 @@ function NotificationsGroup({ settings, patch }: { settings: S; patch: (p: Parti
   );
 }
 
-function AgentsGroup({ token, onChange }: { token: Data["agentToken"]; onChange: () => void }) {
-  const [fresh, setFresh] = useState<string | null>(null);
+function AgentsGroup({ tokens, onChange }: { tokens: Data["agentTokens"]; onChange: () => void }) {
+  const [fresh, setFresh] = useState<{ name: string; token: string } | null>(null);
+  const [name, setName] = useState("");
   // Settings only renders in the browser (after its data loads), so window is there.
   const [origin] = useState(() => (typeof window === "undefined" ? "" : window.location.origin));
   const url = `${origin}/api/mcp`;
-  const shown = fresh ?? "<your token>";
+  const shown = fresh?.token ?? "<your token>";
   const claude = `claude mcp add --transport http content-machine ${url} --header "Authorization: Bearer ${shown}"`;
   const json = JSON.stringify({ mcpServers: { "content-machine": { type: "http", url, headers: { Authorization: `Bearer ${shown}` } } } }, null, 2);
   return (
     <Group
       id="agents"
       title="Agents (MCP)"
-      foot="This is how AI works here: your own agent (Claude, ChatGPT, Cursor, Codex…) connects over MCP to come up with ideas, write scripts, answer comments and upload new edit versions. No API key needed. The same token works for the REST API. The agent can reach this URL only from where you can (your tailnet or tunnel)."
+      foot="This is how AI works here: your own agent (Claude, ChatGPT, Cursor, Codex…) connects over MCP to come up with ideas, write scripts, answer comments and upload new edit versions. No API key needed. Make one token per agent or folder, so you can revoke each on its own. Tip: Home → Get set up → Set up your editing folder makes a folder that's already connected."
     >
-      <Row label="Access token">
-        {token ? (
+      {tokens.map((t) => (
+        <Row key={t.id} label={t.name}>
           <span className="flex items-center gap-1">
-            <span className="text-[13px] text-muted-foreground">…{token.hint}, made {relative(token.createdAt)}</span>
+            <span className="text-[13px] text-muted-foreground">…{t.hint}, made {relative(t.createdAt)}</span>
             <Button
               size="sm"
               variant="ghost"
               onClick={async () => {
-                if (!confirm("Revoke the token? Connected agents stop working until you give them a new one.")) return;
-                await act(() => request("/api/settings/token", { method: "DELETE" }));
-                setFresh(null);
+                if (!confirm(`Revoke "${t.name}"? Agents using it stop working until you give them a new one.`)) return;
+                await act(() => request(`/api/settings/token?id=${t.id}`, { method: "DELETE" }));
                 onChange();
               }}
             >
               Revoke
             </Button>
           </span>
-        ) : null}
-        <Button
-          size="sm"
-          variant={token ? "ghost" : "default"}
-          onClick={async () => {
-            if (token && !confirm("Make a new token? The old one stops working.")) return;
-            const r = await act(() => request<{ token: string }>("/api/settings/token", { method: "POST" }));
-            if (r) setFresh(r.token);
-            onChange();
-          }}
-        >
-          {token ? "New" : "Create token"}
+        </Row>
+      ))}
+      <form
+        className="group-row"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const label = name.trim() || "Agent";
+          if (tokens.some((t) => t.name === label) && !confirm(`Replace the "${label}" token? The old one stops working.`)) return;
+          const r = await act(() => request<{ token: string }>("/api/settings/token", { body: { name: label } }));
+          if (r) setFresh({ name: label, token: r.token });
+          setName("");
+          onChange();
+        }}
+      >
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. Claude Code on my Mac" className="h-9 flex-1" aria-label="Token name" />
+        <Button size="sm" type="submit">
+          Create token
         </Button>
-      </Row>
+      </form>
       {fresh && (
         <div className="space-y-1 px-4 py-3">
           <p className="text-[13px] font-medium text-warning">Copy it now. It won&apos;t be shown again.</p>
-          <CopyField value={fresh} />
+          <CopyField value={fresh.token} />
         </div>
       )}
       <div className="space-y-3 px-4 py-3">
@@ -516,7 +521,7 @@ function AgentsGroup({ token, onChange }: { token: Data["agentToken"]; onChange:
           <CopyField value={claude} multiline />
         </div>
         <div>
-          <p className="mb-1 text-[13px] font-medium">Other clients (Cursor, Claude Desktop, Codex, VS Code…)</p>
+          <p className="mb-1 text-[13px] font-medium">.mcp.json for a folder, or other clients (Cursor, Claude Desktop, Codex, VS Code…)</p>
           <CopyField value={json} multiline />
         </div>
       </div>

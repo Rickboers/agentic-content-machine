@@ -127,7 +127,7 @@ There's no AI key to set up. AI comes from the agent the owner already uses (Cla
 
 ## 9. Set up the editing folder
 
-If the owner edits with an agent on their computer, copy [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md) into their editing folder (it's also on Home → Get set up → Set up your editing folder, with Download and Copy) and make sure that agent has the MCP server connected. Then "do the comments on v2 of 'X'" works end to end: edit locally, upload the render as the next version, reply with the review link.
+If the owner edits with an agent on their computer, use Home → Get set up → **Set up your editing folder**: it gives a command that writes `AGENTS.md` and a `.mcp.json` (the app's address and a token for that folder) into their editing folder, so the agent there is connected from the start. With the MCP connection you already have, you can't make tokens (owner only), so ask the owner to press it, or to run the command it shows. Then "do the comments on v2 of 'X'" works end to end: edit locally, upload the render as the next version, reply with the review link.
 
 ## Done when
 

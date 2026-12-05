@@ -1,6 +1,6 @@
 # Editing folder
 
-Instructions for an AI agent editing videos on this computer. Copy this file into your editing folder and adjust it to taste.
+Instructions for an AI agent editing videos on this computer. The content machine makes this file (with `.mcp.json`) for you under Home → Get set up → Set up your editing folder; adjust it to taste.
 
 ## Layout
 
@@ -43,16 +43,18 @@ ffmpeg -i work/captioned.mp4 -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p 
 
 ## Content Machine
 
-The content machine is connected as an MCP server (tools such as `get_video`, `start_upload`). Find the video by its title with `list_videos` if you weren't given its id.
+This folder is already connected to the content machine: `.mcp.json` next to this file holds its address and a token (Claude Code reads it and asks once to allow the `content-machine` server; other agents can use the same address and token). Keep `.mcp.json` private and out of git.
+
+Start working right away: use its tools (`get_video`, `start_upload`…). Find the video by its title with `list_videos` if you weren't given its id. Check the connection with `get_overview` if unsure.
 
 **Before editing:** `get_video` for the script, notes and every comment. Comments on an edit version have `editVersion` and `atSeconds`: handle each one.
 
 **After each render, upload it as the next version:**
 
 1. `start_upload` with the video id and the file name. It returns a URL and a ready `curl` command.
-2. Run the curl command from this folder to PUT the file. Any size works.
+2. Run the curl command to PUT the file (pass `local_path` with the file's full path, so it works from any folder). Any size works.
 3. `finish_upload` with the upload id, a short `note` of what changed, and the length, width and height (from ffprobe).
 4. For every comment you handled, `resolve_comment` with a one-line reply.
 5. Reply in the chat with the `reviewLink` from step 3, so the owner can watch it right away.
 
-If the machine isn't connected, say so and stop after rendering; don't upload anywhere else.
+If the content machine tools aren't available, say so (the owner can make a new folder setup in the app: Home → Get set up → Set up your editing folder) and stop after rendering; don't upload anywhere else.

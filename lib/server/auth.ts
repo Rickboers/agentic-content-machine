@@ -89,21 +89,42 @@ export async function signedIn() {
   return sessionValid(jar.get(COOKIE)?.value);
 }
 
-// --- Agent token (MCP and REST) ---
+// --- Agent tokens (MCP and REST): one per agent or folder, each revocable ---
 
-export function newAgentToken() {
+export type AgentToken = { id: string; name: string; hash: string; hint: string; createdAt: number };
+
+export function agentTokens(): AgentToken[] {
+  const list = internal.get<AgentToken[]>("agentTokens") ?? [];
+  // A token made before there could be several.
+  const old = internal.get<{ hash: string; createdAt: number; hint: string }>("agentToken");
+  if (old) {
+    const migrated = [{ id: "agent", name: "Agent", ...old }, ...list];
+    internal.set("agentTokens", migrated);
+    internal.delete("agentToken");
+    return migrated;
+  }
+  return list;
+}
+
+/** Make a token. One with the same name is replaced, so re-running a setup doesn't pile them up. */
+export function newAgentToken(name = "Agent") {
   const t = `acm_${token()}`;
-  internal.set("agentToken", { hash: sha(t), createdAt: Date.now(), hint: t.slice(-4) });
+  const label = name.trim().slice(0, 60) || "Agent";
+  const rest = agentTokens().filter((x) => x.name !== label);
+  internal.set("agentTokens", [...rest, { id: crypto.randomBytes(6).toString("hex"), name: label, hash: sha(t), hint: t.slice(-4), createdAt: Date.now() }]);
   return t;
 }
-export const agentTokenInfo = () => internal.get<{ hash: string; createdAt: number; hint: string }>("agentToken") ?? null;
-export const revokeAgentToken = () => internal.delete("agentToken");
+export const agentTokenInfo = () => agentTokens()[0] ?? null;
+export function revokeAgentToken(id?: string) {
+  internal.set("agentTokens", id ? agentTokens().filter((x) => x.id !== id) : []);
+}
 export function agentTokenValid(t: string | undefined | null) {
-  const saved = agentTokenInfo();
-  if (!t || !saved) return false;
+  if (!t) return false;
   const a = Buffer.from(sha(t), "hex");
-  const b = Buffer.from(saved.hash, "hex");
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return agentTokens().some((x) => {
+    const b = Buffer.from(x.hash, "hex");
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
 }
 
 // --- Sign-in attempts: 10 per 15 minutes per address, 50 in all ---
