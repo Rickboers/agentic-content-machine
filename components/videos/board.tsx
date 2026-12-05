@@ -1,5 +1,5 @@
 "use client";
-import { Archive, ChevronDown, Plus, Search, Sparkles, X } from "lucide-react";
+import { Archive, ChevronDown, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/app-shell";
@@ -22,7 +22,7 @@ export function Board() {
   const initialStage = useQueryParam("stage");
   const startNew = !!useQueryParam("new");
   const [archived, setArchived] = useState(false);
-  const { data, mutate } = useApi<{ videos: Video[]; pipeline: Pipeline; hasAi: boolean }>(`/api/videos${archived ? "?archived=1" : ""}`);
+  const { data, mutate } = useApi<{ videos: Video[]; pipeline: Pipeline }>(`/api/videos${archived ? "?archived=1" : ""}`);
   const [q, setQ] = useState("");
   const [format, setFormat] = useState<"all" | "short" | "long">("all");
   const [stageChoice, setPhoneStage] = useState<Stage | null>(null);
@@ -32,7 +32,6 @@ export function Board() {
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [showPosted, setShowPosted] = useState(false);
-  const [thinking, setThinking] = useState(false);
   const [expanded, setExpanded] = useState<Set<Stage>>(new Set());
   const CAP = 20;
   // Only the layout on screen is drawn: the whole line on wide screens, one stage on phones.
@@ -99,12 +98,6 @@ export function Board() {
     await mutate();
   }
 
-  async function suggestIdeas() {
-    setThinking(true);
-    await act(() => request("/api/ideas", { method: "POST" }), "3 new ideas added");
-    setThinking(false);
-    mutate();
-  }
 
   const p = data?.pipeline;
   const lane = (stage: Stage) => {
@@ -213,12 +206,6 @@ export function Board() {
   return (
     <div>
       <PageHeader title={archived ? "Archived" : "Videos"} subtitle={archived ? "Restore anything, or delete it for good." : "From idea to posted."}>
-        {data?.hasAi && !archived && (
-          <Button variant="secondary" onClick={suggestIdeas} disabled={thinking}>
-            <Sparkles className={cn(thinking && "animate-pulse")} />
-            {thinking ? "Thinking…" : "Suggest ideas"}
-          </Button>
-        )}
         {!archived && (
           <Button onClick={() => setNewIn("idea")}>
             <Plus /> New idea

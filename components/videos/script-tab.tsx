@@ -1,5 +1,5 @@
 "use client";
-import { History, MessageSquarePlus, Save, Sparkles } from "lucide-react";
+import { History, MessageSquarePlus, Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Textarea } from "@/components/ui/textarea";
 import { act, request } from "@/lib/client";
 import { duration, relative, scriptStats } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { CommentBox, CommentList, postComment } from "./comments";
 import type { Detail } from "./video-page";
 import type { useAutosave } from "./use-autosave";
@@ -16,18 +15,15 @@ export function ScriptTab({
   detail,
   refresh,
   autosave,
-  hasAi,
 }: {
   detail: Detail;
   refresh: () => void;
   autosave: ReturnType<typeof useAutosave>;
-  hasAi: boolean;
 }) {
   const v = detail.video;
   const [script, setScript] = useState(v.script);
   const [notes, setNotes] = useState(v.notes);
   const [quote, setQuote] = useState<string | null>(null);
-  const [aiBusy, setAiBusy] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const sent = useRef(v.script);
 
@@ -74,24 +70,6 @@ export function ScriptTab({
             <Save /> Save version
           </Button>
           <Versions detail={detail} onRestore={refresh} />
-          {hasAi && (
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={aiBusy}
-              onClick={async () => {
-                await autosave.flush();
-                setAiBusy(true);
-                const r = await act(() => request<{ summary: string }>(`/api/videos/${v.id}/ai`, { method: "POST" }));
-                setAiBusy(false);
-                if (r) toast.success(r.summary);
-                refresh();
-              }}
-            >
-              <Sparkles className={cn(aiBusy && "animate-pulse")} />
-              {aiBusy ? "Writing…" : !script.trim() ? "Draft with AI" : open ? `Fix ${open} comment${open > 1 ? "s" : ""} with AI` : "Tighten with AI"}
-            </Button>
-          )}
         </div>
         <Textarea
           ref={area}
@@ -104,7 +82,7 @@ export function ScriptTab({
           onSelect={captureSelection}
           onKeyUp={captureSelection}
           onMouseUp={captureSelection}
-          placeholder={"Write the script here, or let your AI draft it.\n\nShort paragraphs read best on a phone. Select words to comment on them."}
+          placeholder={"Write the script here, or ask your AI agent to draft it.\n\nShort paragraphs read best on a phone. Select words to comment on them."}
           className="min-h-[55vh] resize-none rounded-none bg-transparent px-5 py-4 text-[17px] leading-[1.65] focus-visible:ring-0 md:px-7 md:py-6"
         />
         {stats.hook && (
@@ -132,7 +110,7 @@ export function ScriptTab({
             <CommentList
               comments={comments}
               onChange={refresh}
-              empty="Leave notes on lines to fix. Your AI or agent works through the open ones and resolves them."
+              empty="Leave notes on lines to fix. Ask your agent to work through the comments: it rewrites the script as a new version and resolves them."
               onJump={(c) => {
                 const el = area.current;
                 if (!el || !c.quote) return;

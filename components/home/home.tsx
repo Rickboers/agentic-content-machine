@@ -25,7 +25,6 @@ type Overview = {
     followers: number; week: number | null; series: { day: string; followers: number | null }[]; engagement: number | null;
     previousEngagement: number | null; views: number; accounts: { platform: string }[];
   };
-  hasAi: boolean;
 };
 
 const greeting = () => {
@@ -36,7 +35,6 @@ const greeting = () => {
 export function Home() {
   const { data, mutate } = useApi<Overview>("/api/overview");
   const [newIdea, setNewIdea] = useState(false);
-  const [thinking, setThinking] = useState(false);
   if (!data) return <div className="py-20" />;
   const { posting, pipeline, settings } = data;
   const allDone = Object.values(data.setup).every(Boolean);
@@ -153,22 +151,6 @@ export function Home() {
             ))}
             {!data.ideas.length && <p className="px-2 py-2 text-[14px] text-muted-foreground">No ideas yet. Add one, or tap + Idea on a post in Feed.</p>}
           </div>
-          {data.hasAi && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-3"
-              disabled={thinking}
-              onClick={async () => {
-                setThinking(true);
-                await act(() => request("/api/ideas", { method: "POST" }), "3 new ideas added");
-                setThinking(false);
-                mutate();
-              }}
-            >
-              <Sparkles className={cn(thinking && "animate-pulse")} /> {thinking ? "Thinking…" : "Suggest 3 ideas"}
-            </Button>
-          )}
         </section>
 
         {/* Growth */}

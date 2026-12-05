@@ -15,7 +15,7 @@ Find ideas in what's already working, write and improve scripts with comments an
 | **Feed** | Follow the creators you learn from on Instagram, TikTok, YouTube and X. Every post shows how it did against that creator's usual, so real outliers stand out. One tap turns a post into an idea. |
 | **Growth** | Your own accounts, checked daily: followers, views, engagement rate, and every post with its numbers. |
 | **Accountability** | A status bar on every screen (shorts today, long videos this week), a streak, check-in notifications when you're behind, and push notifications on your phone. |
-| **Agents** | A built-in MCP server and REST API, plus optional built-in AI (three ideas every morning, script drafts that work through your comments). |
+| **Agents** | A built-in MCP server and REST API. The AI you already use (Claude, ChatGPT, Cursor, Codex…) suggests ideas from your Feed, writes and fixes scripts from your comments, and uploads new edit versions. No AI key needed in the app. |
 
 **It doesn't post for you.** You post by hand from the Post tab, which has everything ready to copy and download. Automatic posting and scheduling aren't built; they're a possible future addition.
 
@@ -34,7 +34,7 @@ On your phone it's an app: add it to your Home Screen for a tab bar, dark mode a
 The setup is written for AI agents to follow: **[SETUP.md](SETUP.md)** is a step-by-step runbook with a check after every step, `npm run doctor` verifies everything, and once the app runs, agents finish the setup over MCP. Give your agent one of these:
 
 - **Claude Code, Codex or any terminal agent:** "Clone https://github.com/<owner>/agentic-content-machine and follow its SETUP.md to set it up on this computer. Ask me before you create accounts or pay for anything, and never show my keys in the chat."
-- **Claude in Chrome, a ChatGPT agent, or any browser agent:** "Open https://github.com/<owner>/agentic-content-machine/blob/main/SETUP.md and do the browser parts with me: the TikHub key and the Cloudflare R2 bucket. Then paste them into my Content Machine at http://localhost:3000 under Settings → Data sources and Settings → Storage."
+- **Claude in Chrome, a ChatGPT agent, or any browser agent:** "Open https://github.com/<owner>/agentic-content-machine/blob/main/SETUP.md and do the browser parts with me: the TikHub key and the Cloudflare R2 bucket. Then paste them into my Content Machine at http://localhost:3000 under Settings → Data source and Settings → Storage."
 - **An agent already connected over MCP:** "Run get_setup_status on my content machine and finish the setup with me."
 
 ## Quick start (Docker)
@@ -83,15 +83,13 @@ Step-by-step instructions, phone setup and push notification notes: [docs/privat
 
 ## Credentials
 
-Nothing is required to start: the board, scripts, edits, comments, packaging and goals all work with no keys. Keys unlock the parts that read the outside world.
+Nothing is required to start: the board, scripts, edits, comments, packaging and goals all work with no keys.
 
-**The one key most people need is TikHub.** It reads Feed and Growth for all four platforms. The rest are optional extras.
+**There's one key: TikHub.** It reads Feed and Growth on all four platforms. There's no AI key either: AI comes from your own agent over MCP.
 
 | Key | Needed? | What it adds | Cost | Where |
 | --- | --- | --- | --- | --- |
 | `TIKHUB_API_KEY` | **Yes, for Feed and Growth** | Public posts, numbers and followers on Instagram, TikTok, YouTube and X. No logins to your accounts. | Pay as you go, about $0.001 per check; following 20 creators, checked twice a day, is roughly $1 to $4 a month | [tikhub.io](https://tikhub.io) |
-| `YOUTUBE_API_KEY` | Optional | Better YouTube numbers for free: exact dates for Shorts (TikHub can't date them) plus likes and comments. When set, YouTube uses it instead of TikHub. | Free | [Google Cloud console](https://console.cloud.google.com/apis/library/youtube.googleapis.com): enable YouTube Data API v3, create an API key |
-| `ANTHROPIC_API_KEY` | Optional | Built-in AI only: three ideas every morning and the "Draft with AI" button. Skip it if you use your own agent (Claude Code, ChatGPT, Cursor…) over MCP, or no AI. | Pay per use, a few cents a day | [console.anthropic.com](https://console.anthropic.com) |
 | `S3_*` (four values) | Recommended for editing | Keep edit versions and pictures in a Cloudflare R2 bucket (or B2, S3, MinIO) instead of on disk; agents upload renders straight to it. Can also be set in Settings → Storage. | R2: free tier, no download fees | [Cloudflare R2](https://dash.cloudflare.com) (steps in [SETUP.md](SETUP.md#6-cloudflare-r2-for-edit-files-recommended-for-editing)) |
 | `TS_AUTHKEY` | Only for the Tailscale sidecar | | Free for personal use | [Tailscale admin](https://login.tailscale.com/admin/settings/keys) |
 
@@ -114,8 +112,8 @@ To have an agent edit on your computer and upload each render for review, drop [
 
 The whole loop, from an idea you spotted to a posted video, is in **[docs/workflow.md](docs/workflow.md)**:
 
-1. Get ideas from content that's already working (Feed, or three AI ideas a day).
-2. Write a script based on them, yourself or with AI.
+1. Get ideas from content that's already working (Feed, or ideas from your agent).
+2. Write a script based on them, yourself or with your AI agent.
 3. Improve the script with comments and versions.
 4. Record yourself, or generate the video.
 5. Edit on your own computer; your agent uploads each version; you comment on moments and it makes the next one.
@@ -141,7 +139,7 @@ How the code is organized, and the rules for changing it (for people and AI assi
 
 ## Built with
 
-Next.js 16, React 19, Tailwind CSS 4 and shadcn/ui, SQLite through `node:sqlite`, and the Model Context Protocol. Data sources: TikHub and the YouTube Data API. AI: the Anthropic API.
+Next.js 16, React 19, Tailwind CSS 4 and shadcn/ui, SQLite through `node:sqlite`, and the Model Context Protocol. Data: TikHub. AI: any agent over MCP.
 
 ## License
 

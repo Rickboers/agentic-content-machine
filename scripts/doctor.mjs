@@ -1,6 +1,6 @@
 // `npm run doctor` (or `docker compose exec app node scripts/doctor.mjs`):
 // checks the setup for real and says what to fix. Prints no secrets.
-// The provider checks read account info only, never posts, so they cost nothing.
+// The TikHub check reads account info only, never posts, so it costs nothing.
 import fs from "node:fs";
 
 const env = { ...process.env };
@@ -41,18 +41,6 @@ else {
     const balance = (u.balance ?? 0) + (u.free_credit ?? 0);
     line(balance > 0, "TikHub", `key works, balance $${balance.toFixed(2)}`, "Top up the TikHub balance.");
   }
-}
-
-if (!set("YOUTUBE_API_KEY")) line(null, "YouTube key (optional)", "not set");
-else {
-  const r = await get(`https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=@YouTube&key=${encodeURIComponent(env.YOUTUBE_API_KEY.trim())}`);
-  line(r ? r.ok : null, "YouTube key (optional)", r ? (r.ok ? "works" : `refused (${r.status})`) : "couldn't reach Google", "Enable YouTube Data API v3 for the key's project.");
-}
-
-if (!set("ANTHROPIC_API_KEY")) line(null, "Anthropic key (optional)", "not set (only for built-in AI)");
-else {
-  const r = await get("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": env.ANTHROPIC_API_KEY.trim(), "anthropic-version": "2023-06-01" } });
-  line(r ? r.ok : null, "Anthropic key (optional)", r ? (r.ok ? "works" : `refused (${r.status})`) : "couldn't reach Anthropic", "Make a new key at console.anthropic.com.");
 }
 
 const s3 = ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"];

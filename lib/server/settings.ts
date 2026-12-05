@@ -8,10 +8,9 @@ export const DEFAULT_SETTINGS: Settings = {
   dayStartHour: 4,
   goals: { shortsPerDay: 1, longPerWeek: 1 },
   checkins: ["12:00", "20:00"],
-  notify: { checkins: true, outliers: true, growth: true, stuck: true, ideas: true },
+  notify: { checkins: true, outliers: true, growth: true, stuck: true },
   feedRefreshHours: 12,
   growthHour: 9,
-  ideas: { enabled: true, hour: 8 },
   onboardingDismissed: false,
 };
 
@@ -39,7 +38,6 @@ export function getSettings(): Settings {
     ...saved,
     goals: { ...DEFAULT_SETTINGS.goals, ...saved.goals },
     notify: { ...DEFAULT_SETTINGS.notify, ...saved.notify },
-    ideas: { ...DEFAULT_SETTINGS.ideas, ...saved.ideas },
   };
 }
 
@@ -50,7 +48,6 @@ export function updateSettings(patch: Partial<Settings>): Settings {
     ...patch,
     goals: { ...current.goals, ...patch.goals },
     notify: { ...current.notify, ...patch.notify },
-    ideas: { ...current.ideas, ...patch.ideas },
   };
   writeJson("app", next);
   return next;
@@ -63,11 +60,9 @@ export const internal = {
   delete: (key: string) => run("DELETE FROM settings WHERE key = ?", `internal.${key}`),
 };
 
-// API keys. An environment variable always wins over one saved in Settings.
+// The one API key (TikHub). An environment variable always wins over one saved in Settings.
 export const SECRETS = {
   tikhub: "TIKHUB_API_KEY",
-  youtube: "YOUTUBE_API_KEY",
-  anthropic: "ANTHROPIC_API_KEY",
 } as const;
 export type SecretName = keyof typeof SECRETS;
 

@@ -8,7 +8,7 @@ import { isValidTimeZone } from "@/lib/time";
 
 export const GET = api(() => ({
   settings: getSettings(),
-  keys: { tikhub: secretSource("tikhub"), youtube: secretSource("youtube"), anthropic: secretSource("anthropic") },
+  keys: { tikhub: secretSource("tikhub") },
   agentToken: agentTokenInfo() ? { hint: agentTokenInfo()!.hint, createdAt: agentTokenInfo()!.createdAt } : null,
   storage: storageKind(),
   jobs: jobStatus(),
@@ -23,10 +23,9 @@ const Patch = z.object({
   dayStartHour: z.number().int().min(0).max(12).optional(),
   goals: z.object({ shortsPerDay: z.number().int().min(0).max(20), longPerWeek: z.number().int().min(0).max(20) }).partial().optional(),
   checkins: z.array(time).max(4).optional(),
-  notify: z.object({ checkins: z.boolean(), outliers: z.boolean(), growth: z.boolean(), stuck: z.boolean(), ideas: z.boolean() }).partial().optional(),
+  notify: z.object({ checkins: z.boolean(), outliers: z.boolean(), growth: z.boolean(), stuck: z.boolean() }).partial().optional(),
   feedRefreshHours: z.number().int().min(2).max(72).optional(),
   growthHour: z.number().int().min(0).max(23).optional(),
-  ideas: z.object({ enabled: z.boolean(), hour: z.number().int().min(0).max(23) }).partial().optional(),
   onboardingDismissed: z.boolean().optional(),
 });
 export const PATCH = api(async (req) => {

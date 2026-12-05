@@ -1,6 +1,6 @@
 // "Is everything set up and working?" One answer for the Settings page, the
-// MCP get_setup_status tool and agents doing the setup. Provider checks are
-// account calls that read no posts.
+// MCP get_setup_status tool and agents doing the setup. The TikHub check is an
+// account call that reads no posts.
 import { s3Config, storageKind, testS3 } from "./storage";
 import { secret, secretSource } from "./settings";
 import { setupSteps } from "./overview";
@@ -11,7 +11,7 @@ export type Check = { name: string; ok: boolean | null; detail: string; fix?: st
 
 async function tikhub(): Promise<Check> {
   const key = secret("tikhub");
-  if (!key) return { name: "TikHub", ok: false, detail: "No key yet.", fix: "Create an API key at tikhub.io and save it (Settings → Data sources, TIKHUB_API_KEY, or the save_api_key tool)." };
+  if (!key) return { name: "TikHub", ok: false, detail: "No key yet.", fix: "Create an API key at tikhub.io and save it (Settings → Data source, TIKHUB_API_KEY, or the save_tikhub_key tool)." };
   try {
     const res = await fetch("https://api.tikhub.io/api/v1/tikhub/user/get_user_info", { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) });
     if (res.status === 401 || res.status === 403) return { name: "TikHub", ok: false, detail: "The key was rejected.", fix: "Make a new key in the TikHub dashboard and save it again." };
@@ -26,29 +26,6 @@ async function tikhub(): Promise<Check> {
   } catch {
     return { name: "TikHub", ok: null, detail: "Couldn't reach TikHub to check." };
   }
-}
-
-async function youtube(): Promise<Check> {
-  const key = secret("youtube");
-  if (!key) return { name: "YouTube key (optional)", ok: null, detail: "Not set. TikHub covers YouTube; this free key adds Shorts dates, likes and comments." };
-  const res = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=@YouTube&key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(15000) }).catch(() => null);
-  if (!res) return { name: "YouTube key (optional)", ok: null, detail: "Couldn't reach Google to check." };
-  return res.ok
-    ? { name: "YouTube key (optional)", ok: true, detail: "Key works." }
-    : { name: "YouTube key (optional)", ok: false, detail: `Google refused the key (${res.status}).`, fix: "Enable YouTube Data API v3 for the key's Google Cloud project, or make a new key." };
-}
-
-async function anthropic(): Promise<Check> {
-  const key = secret("anthropic");
-  if (!key) return { name: "Anthropic key (optional)", ok: null, detail: "Not set. Only needed for built-in ideas and Draft with AI." };
-  const res = await fetch("https://api.anthropic.com/v1/models?limit=1", {
-    headers: { "x-api-key": key, "anthropic-version": "2023-06-01" },
-    signal: AbortSignal.timeout(15000),
-  }).catch(() => null);
-  if (!res) return { name: "Anthropic key (optional)", ok: null, detail: "Couldn't reach Anthropic to check." };
-  return res.ok
-    ? { name: "Anthropic key (optional)", ok: true, detail: "Key works." }
-    : { name: "Anthropic key (optional)", ok: false, detail: `Anthropic refused the key (${res.status}).`, fix: "Make a new key at console.anthropic.com." };
 }
 
 async function storage(): Promise<Check> {
@@ -69,13 +46,13 @@ async function storage(): Promise<Check> {
 }
 
 export async function runChecks() {
-  const [t, y, a, s] = await Promise.all([tikhub(), youtube(), anthropic(), storage()]);
+  const [t, s] = await Promise.all([tikhub(), storage()]);
   const steps = setupSteps();
   return {
     steps,
-    checks: [t, y, a, s],
+    checks: [t, s],
     storage: storageKind(),
-    keys: { tikhub: secretSource("tikhub"), youtube: secretSource("youtube"), anthropic: secretSource("anthropic") },
+    keys: { tikhub: secretSource("tikhub") },
     pushDevices: pushDeviceCount(),
     agentToken: !!agentTokenInfo(),
     next: [

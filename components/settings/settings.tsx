@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 type Data = {
   settings: S;
-  keys: Record<"tikhub" | "youtube" | "anthropic", "env" | "saved" | null>;
+  keys: Record<"tikhub", "env" | "saved" | null>;
   agentToken: { hint: string; createdAt: number } | null;
   storage: "local" | "s3";
   jobs: { name: string; last_run_at: number | null; last_error: string | null }[];
@@ -29,7 +29,7 @@ export function Settings() {
   if (!data) return <div className="py-20" />;
   const s = data.settings;
   const patch = async (p: Partial<S>) => {
-    mutate({ ...data, settings: { ...s, ...p, goals: { ...s.goals, ...p.goals }, notify: { ...s.notify, ...p.notify }, ideas: { ...s.ideas, ...p.ideas } } }, { revalidate: false });
+    mutate({ ...data, settings: { ...s, ...p, goals: { ...s.goals, ...p.goals }, notify: { ...s.notify, ...p.notify } } }, { revalidate: false });
     await act(() => request("/api/settings", { method: "PATCH", body: p }));
     mutate();
   };
@@ -70,9 +70,8 @@ export function Settings() {
         <TextRow label="Niche" value={s.niche} onSave={(niche) => patch({ niche })} placeholder="e.g. AI tools for small businesses" />
       </Group>
 
-      <Group id="keys" title="Data sources" foot="Keys are stored on your server only. A key set in the environment (.env) always wins and can't be changed here.">
+      <Group id="keys" title="Data source" foot="The key is stored on your server only. A key set in the environment (.env) always wins and can't be changed here.">
         <KeyRow name="tikhub" label="TikHub" hint="Instagram, TikTok, YouTube, X. About $0.001 a check." state={data.keys.tikhub} onChange={() => mutate()} />
-        <KeyRow name="youtube" label="YouTube Data API (optional)" hint="Free. Exact dates for Shorts, plus likes and comments." state={data.keys.youtube} onChange={() => mutate()} />
         <Row label="Check Feed every">
           <Select value={String(s.feedRefreshHours)} onValueChange={(v) => patch({ feedRefreshHours: Number(v) })}>
             <SelectTrigger className="w-28" aria-label="Feed refresh">
@@ -92,14 +91,6 @@ export function Settings() {
 
       <StorageGroup />
       <ChecksGroup />
-
-      <Group title="AI" foot="Built-in AI uses your Anthropic key. Your own agents connect below instead, and don't need this.">
-        <KeyRow name="anthropic" label="Anthropic API key (optional)" hint="Only for built-in ideas and Draft with AI." state={data.keys.anthropic} onChange={() => mutate()} />
-        <Row label="3 ideas every morning">
-          <Switch checked={s.ideas.enabled} onCheckedChange={(enabled) => patch({ ideas: { ...s.ideas, enabled } })} />
-        </Row>
-        {s.ideas.enabled && <HourRow label="Ideas arrive at" value={s.ideas.hour} onChange={(hour) => patch({ ideas: { ...s.ideas, hour } })} />}
-      </Group>
 
       <NotificationsGroup settings={s} patch={patch} />
       <AgentsGroup token={data.agentToken} onChange={() => mutate()} />
@@ -270,7 +261,7 @@ function ChecksGroup() {
   const [result, setResult] = useState<{ checks: { name: string; ok: boolean | null; detail: string; fix?: string }[] } | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <Group title="Connections" foot="Checks each key and the bucket for real. It reads no posts, so it costs nothing.">
+    <Group title="Connections" foot="Checks the TikHub key and the bucket for real. It reads no posts, so it costs nothing.">
       <Row label="Check everything works">
         <Button
           size="sm"
@@ -365,7 +356,6 @@ function NotificationsGroup({ settings, patch }: { settings: S; patch: (p: Parti
   const kinds: [keyof S["notify"], string][] = [
     ["checkins", "Check-ins when behind on the goal"],
     ["outliers", "A post in Feed takes off"],
-    ["ideas", "New ideas each morning"],
     ["growth", "Daily follower update"],
     ["stuck", "A video hasn't moved in a week"],
   ];
@@ -441,7 +431,7 @@ function AgentsGroup({ token, onChange }: { token: Data["agentToken"]; onChange:
     <Group
       id="agents"
       title="Agents (MCP)"
-      foot="Any AI that speaks MCP can use the machine: read your Feed, write scripts, answer comments and upload new edit versions. The same token works for the REST API. The agent can reach this URL only from where you can (your tailnet or tunnel)."
+      foot="This is how AI works here: your own agent (Claude, ChatGPT, Cursor, Codex…) connects over MCP to come up with ideas, write scripts, answer comments and upload new edit versions. No API key needed. The same token works for the REST API. The agent can reach this URL only from where you can (your tailnet or tunnel)."
     >
       <Row label="Access token">
         {token ? (

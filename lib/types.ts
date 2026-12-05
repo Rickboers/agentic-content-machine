@@ -93,10 +93,9 @@ export type Settings = {
   dayStartHour: number;
   goals: { shortsPerDay: number; longPerWeek: number };
   checkins: string[];
-  notify: { checkins: boolean; outliers: boolean; growth: boolean; stuck: boolean; ideas: boolean };
+  notify: { checkins: boolean; outliers: boolean; growth: boolean; stuck: boolean };
   feedRefreshHours: number;
   growthHour: number;
-  ideas: { enabled: boolean; hour: number };
   onboardingDismissed: boolean;
 };
 

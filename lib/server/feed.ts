@@ -5,23 +5,18 @@ import { engagementOf, median } from "@/lib/format";
 import { parseProfile } from "@/lib/platforms";
 import { all, get, newId, run, tx } from "./db";
 import { fetchPosts, fetchProfile, type FetchedPost } from "./tikhub";
-import { hasYouTubeKey, ytPosts, ytProfile } from "./youtube";
 import { secret } from "./settings";
 import { bad, notFound } from "./api";
 
 const DAY = 864e5;
 
 export function canRead(platform: Platform) {
-  return platform === "youtube" ? hasYouTubeKey() || !!secret("tikhub") : !!secret("tikhub");
+  void platform;
+  return !!secret("tikhub");
 }
 
-/** Posts and profile for any account, through the free YouTube API when it can. */
+/** Posts and profile for any account, through TikHub. */
 export async function readAccount(a: { platform: Platform; handle: string; url: string; channelId?: string | null }, withProfile: boolean) {
-  if (a.platform === "youtube" && hasYouTubeKey()) {
-    const { channelId, posts } = await ytPosts(a.handle, a.channelId);
-    const profile = withProfile ? await ytProfile(a.handle, channelId) : null;
-    return { channelId, posts, profile };
-  }
   const { posts, channelId } = (await fetchPosts(a)) as { posts: FetchedPost[]; channelId?: string };
   const profile = withProfile ? await fetchProfile({ ...a, channelId: channelId ?? a.channelId }) : null;
   return { channelId: channelId ?? (profile as { channelId?: string } | null)?.channelId ?? a.channelId ?? null, posts, profile };

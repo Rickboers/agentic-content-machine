@@ -5,7 +5,7 @@ This file is written so an AI agent can set the Content Machine up for its owner
 ## Rules for the agent
 
 - **Ask the owner before** creating accounts, entering payment details, or spending money. Sign-ups and payments are theirs to do; you can open the pages and fill in the rest.
-- **Never show a key or secret in the chat, a log or a commit.** Put keys only in `.env` (never committed), in the app's Settings, or through the MCP tools `save_api_key` and `configure_storage`, which can't read them back.
+- **Never show a key or secret in the chat, a log or a commit.** Put keys only in `.env` (never committed), in the app's Settings, or through the MCP tools `save_tikhub_key` and `configure_storage`, which can't read them back.
 - **Verify every step** with the check listed under it. `npm run doctor` (terminal) and the MCP tool `get_setup_status` check everything for real and say what to fix.
 - Don't open the app to the internet. Keep it on `localhost` or a private network (step 5).
 - Nothing in this app posts to social media. Don't try to make it.
@@ -18,8 +18,6 @@ This file is written so an AI agent can set the Content Machine up for its owner
 | TikHub key (Feed and Growth) | Yes | Pay as you go, about $1 to $4 a month for typical use |
 | Cloudflare R2 bucket (edit files) | Recommended for editing | Free tier, then a few cents per GB a month; no download fees |
 | Tailscale (phone access, push) | Recommended | Free for personal use |
-| YouTube Data API key | Optional | Free |
-| Anthropic key (built-in AI) | Optional; skip if the owner uses their own agent | Pay per use |
 
 ## 1. Choose where it runs
 
@@ -67,8 +65,8 @@ To keep going over MCP, the owner makes an agent token in **Settings → Agents*
 1. Open <https://tikhub.io>. The owner signs up and adds a little credit (a few dollars is plenty to start).
 2. In the TikHub dashboard, create an API key.
 3. Save it, one of three ways:
-   - MCP: `save_api_key { provider: "tikhub", key }`
-   - In the app: Settings → Data sources → TikHub → Add
+   - MCP: `save_tikhub_key { key }`
+   - In the app: Settings → Data source → TikHub → Add
    - On the server: `TIKHUB_API_KEY=` in `.env`, then restart (`docker compose up -d`)
 
 **Check:** `get_setup_status` (or Settings → Connections → Check, or `npm run doctor`) shows "TikHub: key works, balance $…".
@@ -116,10 +114,9 @@ Over MCP, or in the app:
 
 **Check:** `get_setup_status` shows every step done, and Feed shows posts within a minute or two.
 
-## 8. Optional extras
+## 8. AI: the owner's own agent (optional)
 
-- **YouTube Data API key (free):** exact dates for YouTube Shorts, plus likes and comments. Google Cloud console → enable YouTube Data API v3 → Credentials → Create API key. Save with `save_api_key { provider: "youtube", key }`.
-- **Anthropic key:** only for the built-in AI (three ideas each morning, Draft with AI). Skip it if the owner uses their own agent. <https://console.anthropic.com> → API keys. Save with `save_api_key { provider: "anthropic", key }`.
+There's no AI key to set up. AI comes from the agent the owner already uses (Claude Code, Claude Desktop, ChatGPT, Cursor, Codex…), connected over MCP: see [docs/agents.md](docs/agents.md). For ideas every morning, schedule a prompt in that agent, for example: "Look at what's beating its usual in my content machine's Feed this week and my own best posts, and add three video ideas with a hook and why each should work now."
 
 ## 9. Set up the editing folder
 

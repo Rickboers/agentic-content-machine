@@ -22,7 +22,7 @@ const STEPS: { id: Step; title: string; text: string; icon: typeof Target; color
   { id: "accounts", title: "Add your accounts", text: "Track your followers and every post.", icon: TrendingUp, color: "#34c759" },
   { id: "creators", title: "Follow creators", text: "See what's working for people you learn from.", icon: Users, color: "#af52de" },
   { id: "notifications", title: "Turn on notifications", text: "Check-ins and stand-out posts on your phone.", icon: Bell, color: "#007aff" },
-  { id: "ai", title: "Connect AI", text: "Only if you want AI ideas and script help.", icon: Bot, color: "#5856d6", optional: true },
+  { id: "ai", title: "Connect your AI agent", text: "Claude, ChatGPT, Cursor… for ideas, scripts and edits.", icon: Bot, color: "#5856d6", optional: true },
 ];
 
 export function SetupCard({ setup, settings, onChange }: { setup: SetupState; settings: Settings; onChange: () => void }) {
@@ -147,7 +147,6 @@ export function GoalStep({ settings, onDone }: { settings: Settings; onDone: () 
 
 export function KeysStep({ onDone }: { onDone: () => void }) {
   const [tikhub, setTikhub] = useState("");
-  const [youtube, setYoutube] = useState("");
   return (
     <>
       <DialogHeader>
@@ -155,37 +154,21 @@ export function KeysStep({ onDone }: { onDone: () => void }) {
         <DialogDescription>One key reads public posts and numbers on Instagram, TikTok, YouTube and X. Nothing logs in to your accounts.</DialogDescription>
       </DialogHeader>
       <div className="space-y-1.5">
-        <label className="px-1 text-[13px] font-medium">TikHub key</label>
-        <Input type="password" placeholder="Paste key" value={tikhub} onChange={(e) => setTikhub(e.target.value)} autoComplete="off" />
+        <Input type="password" placeholder="Paste your TikHub key" value={tikhub} onChange={(e) => setTikhub(e.target.value)} autoComplete="off" />
         <p className="px-1 text-[12px] text-muted-foreground">
-          Pay as you go, about $0.001 a check. Get one at{" "}
+          Pay as you go, about $0.001 a check. Sign up at{" "}
           <a className="text-primary" href="https://tikhub.io" target="_blank" rel="noreferrer">
             tikhub.io
           </a>
-          .
+          , add a few dollars of credit, and create an API key in the dashboard.
         </p>
       </div>
-      <details className="group rounded-xl bg-raised px-3 py-2.5">
-        <summary className="cursor-pointer text-[13px] font-medium text-muted-foreground">Optional: a free YouTube key for better YouTube numbers</summary>
-        <div className="mt-2 space-y-1.5">
-          <p className="text-[12px] text-muted-foreground">
-            Adds exact dates for Shorts, plus likes and comments. Free from{" "}
-            <a className="text-primary" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noreferrer">
-              Google Cloud
-            </a>{" "}
-            (enable YouTube Data API v3, then create an API key).
-          </p>
-          <Input type="password" placeholder="YouTube key" value={youtube} onChange={(e) => setYoutube(e.target.value)} autoComplete="off" />
-        </div>
-      </details>
       <DialogFooter>
         <Button
-          disabled={!tikhub.trim() && !youtube.trim()}
+          disabled={!tikhub.trim()}
           onClick={async () => {
-            if (tikhub.trim()) await act(() => request("/api/settings/keys", { body: { name: "tikhub", value: tikhub.trim() } }));
-            if (youtube.trim()) await act(() => request("/api/settings/keys", { body: { name: "youtube", value: youtube.trim() } }));
-            toast.success("Saved");
-            onDone();
+            const ok = await act(() => request("/api/settings/keys", { body: { name: "tikhub", value: tikhub.trim() } }), "Saved");
+            if (ok) onDone();
           }}
         >
           Save
@@ -282,37 +265,20 @@ function NotificationsStep({ onDone }: { onDone: () => void }) {
 }
 
 function AiStep({ onDone }: { onDone: () => void }) {
-  const [key, setKey] = useState("");
+  void onDone;
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Connect AI (optional)</DialogTitle>
-        <DialogDescription>Everything works without AI. Add it only if you want help with ideas and scripts, in either of two ways.</DialogDescription>
+        <DialogTitle>Connect your AI agent (optional)</DialogTitle>
+        <DialogDescription>
+          Everything works without AI. With it, the agent you already use (Claude Code, ChatGPT, Cursor, Codex…) connects over MCP: it can suggest ideas from your Feed, write and fix scripts from your comments, and upload new edit versions. No API key needed here.
+        </DialogDescription>
       </DialogHeader>
-      <div className="space-y-1.5">
-        <label className="px-1 text-[13px] font-medium">Built-in: Anthropic API key</label>
-        <Input type="password" placeholder="sk-ant-…" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" />
-        <p className="px-1 text-[12px] text-muted-foreground">Three ideas every morning from your Feed, and one-tap script drafts that work through your comments.</p>
-      </div>
-      <div className="rounded-xl bg-raised p-3 text-[13px]">
-        <p className="font-medium">Your own agent (Claude, ChatGPT, Cursor, Codex…)</p>
-        <p className="mt-0.5 text-muted-foreground">Connect it over MCP to write scripts, handle comments and upload edits from your computer.</p>
-        <Link href="/settings#agents" className="mt-1.5 inline-block font-medium text-primary">
-          Set up agent access
-        </Link>
-      </div>
       <DialogFooter>
-        <Button
-          disabled={!key.trim()}
-          onClick={async () => {
-            const ok = await act(() => request("/api/settings/keys", { body: { name: "anthropic", value: key.trim() } }), "AI is on");
-            if (ok) onDone();
-          }}
-        >
-          Save key
+        <Button asChild>
+          <Link href="/settings#agents">Set up agent access</Link>
         </Button>
       </DialogFooter>
     </>
   );
 }
-

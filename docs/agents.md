@@ -87,7 +87,7 @@ Client config formats change; if one of these doesn't work, check your client's 
 | Tool | What it does |
 | --- | --- |
 | `get_setup_status` | What's set up, live checks of TikHub (with balance), the optional keys and the bucket, and what to do next. |
-| `save_api_key` | Save the TikHub, YouTube or Anthropic key (write-only; never read back). |
+| `save_tikhub_key` | Save the TikHub key (write-only; never read back). |
 | `configure_storage` | Use a Cloudflare R2 (or other S3) bucket for edit files; tested before saving. |
 | `update_settings`, `set_own_account` | Posting goal, time zone, niche, check-in times; the owner's own accounts for Growth. |
 | `get_overview` | Start here: posting against the goal, the pipeline and bottleneck, the week's Feed outliers, followers. |
@@ -120,7 +120,7 @@ For an editing folder on your computer, start from [templates/editing-folder/AGE
 
 ### Good prompts
 
-- "What's taking off in my Feed this week? Suggest three ideas and add the best one."
+- "What's taking off in my Feed this week? Add three video ideas with a hook and why each should work now." (Schedule it to get ideas every morning.)
 - "Write the script for 'X'. Use its source post for the angle, not the words."
 - "Work through the open comments on 'X' and resolve them."
 - "Edit raw/take2.mov into a 40-second short for 'X' and upload it."

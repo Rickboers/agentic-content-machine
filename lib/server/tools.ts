@@ -45,19 +45,18 @@ export const TOOLS = [
   tool({
     name: "get_setup_status",
     description:
-      "Setup checklist and live checks: which steps are done, whether TikHub (with balance), the optional YouTube and Anthropic keys and the storage bucket actually work, and what to do next. Use it to set the machine up for the owner, and again to verify.",
+      "Setup checklist and live checks: which steps are done, whether TikHub (with balance) and the storage bucket actually work, and what to do next. Use it to set the machine up for the owner, and again to verify.",
     input: z.object({}),
     run: () => runChecks(),
   }),
   tool({
-    name: "save_api_key",
+    name: "save_tikhub_key",
     description:
-      "Save a provider key: tikhub (needed for Feed and Growth), youtube (optional, free), anthropic (optional, built-in AI only). Keys are write-only: they can never be read back. Run get_setup_status afterwards to check it works. Never repeat a key in chat.",
-    input: z.object({ provider: z.enum(["tikhub", "youtube", "anthropic"]), key: z.string().min(10).max(500) }),
+      "Save the owner's TikHub key, the one key Feed and Growth need (all four platforms). It is write-only: it can never be read back. Returns whether it works and the balance. Never repeat a key in chat.",
+    input: z.object({ key: z.string().min(10).max(500) }),
     run: async (a) => {
-      setSecret(a.provider, a.key);
-      const s = await runChecks();
-      return s.checks.find((c) => c.name.toLowerCase().startsWith(a.provider === "tikhub" ? "tikhub" : a.provider));
+      setSecret("tikhub", a.key);
+      return (await runChecks()).checks.find((c) => c.name === "TikHub");
     },
   }),
   tool({
@@ -175,7 +174,9 @@ export const TOOLS = [
       notes: z.string().optional().describe("Hook, angle, references, links"),
       source_url: z.string().url().optional(),
     }),
-    run: (a, ctx) => slimVideo(createVideo({ title: a.title, format: a.format, stage: a.stage, script: a.script, notes: a.notes, sourceUrl: a.source_url }), ctx),
+    // An idea an agent comes up with is marked as a suggestion (the sparkle on its card).
+    run: (a, ctx) =>
+      slimVideo(createVideo({ title: a.title, format: a.format, stage: a.stage, script: a.script, notes: a.notes, sourceUrl: a.source_url, suggested: (a.stage ?? "idea") === "idea" }), ctx),
   }),
   tool({
     name: "update_video",

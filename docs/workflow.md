@@ -11,7 +11,7 @@ Feed ──► Idea ──► Script ──► Film ──► Edit ──► Pos
 
 ## 0. Set up once
 
-On **Home**, follow **Get set up**: your posting goal, a data key, your own accounts, the creators you learn from, notifications on your phone, and (optionally) AI. Each step opens right there. You can change everything later in **Settings**.
+On **Home**, follow **Get set up**: your posting goal, your TikHub key, your own accounts, the creators you learn from, notifications on your phone, and (optionally) your AI agent. Each step opens right there. You can change everything later in **Settings**.
 
 Be realistic with the goal. One short a day you actually hit beats three you miss. The bar at the top of every screen keeps score.
 
@@ -23,7 +23,7 @@ Open **Feed**. It shows the newest posts from the creators you follow, and how e
 - **Taking off this week** at the top is the short list.
 - Tap **+ Idea** on a post to put it in your Ideas column, with the original linked as its source.
 
-With an Anthropic key, three ideas also arrive every morning (and on **Suggest ideas**), built from your Feed's outliers and your own best posts, each with a hook and why it should work now. They're marked with a sparkle.
+Or let your agent find them: *"Look at what's beating its usual in my Feed this week and my own best posts, and add three video ideas with a hook and why each should work now."* Ideas an agent adds get a sparkle on their card. To get them every morning, schedule that prompt in your agent (for example a Claude Code routine or a cron job that runs your agent).
 
 Don't copy a post. Ask what it proves (a hook, a format, a topic people want) and make it yours.
 
@@ -31,7 +31,6 @@ Don't copy a post. Ask what it proves (a hook, a format, a topic people want) an
 
 Move the idea to **Script** with the arrow on its card (or **Script →** on the video). Then write it on the **Script** tab, or:
 
-- tap **Draft with AI** (built-in AI), or
 - ask your agent: *"Write the script for the video 'X' in my content machine. Look at its source post and notes."*
 
 Short paragraphs read best when you're recording from a phone. Put shots and demos on their own line in square brackets, like `[Screen recording: settings page]`.
@@ -41,10 +40,9 @@ Short paragraphs read best when you're recording from a phone. Put shots and dem
 Select any words in the script and comment on them ("weaker than the hook in the source", "too long"), or leave a general comment. Then:
 
 - fix it yourself, or
-- tap **Fix comments with AI**, or
 - ask your agent: *"Work through the open comments on 'X'."*
 
-Every AI or agent rewrite is saved as a numbered **version** first, and each comment gets a one-line reply and is resolved. Tap **Save version** before your own big rewrites. Open the version list to read or **Restore** any earlier one.
+Every agent rewrite is saved as a numbered **version** first, and each comment gets a one-line reply and is resolved. Tap **Save version** before your own big rewrites. Open the version list to read or **Restore** any earlier one.
 
 Go round as many times as it takes. When it reads well out loud, move it to **Film**.
 

@@ -15,7 +15,7 @@ import { ScriptTab } from "./script-tab";
 import { useAutosave } from "./use-autosave";
 import { useQueryParam } from "@/lib/use-query";
 
-export type Detail = { video: Video; scriptVersions: ScriptVersion[]; editVersions: EditVersion[]; comments: Comment[]; hasAi?: boolean };
+export type Detail = { video: Video; scriptVersions: ScriptVersion[]; editVersions: EditVersion[]; comments: Comment[] };
 type Tab = "script" | "edit" | "post";
 
 export function VideoPage({ id }: { id: string }) {
@@ -175,7 +175,7 @@ export function VideoPage({ id }: { id: string }) {
         />
       </div>
 
-      {tab === "script" && <ScriptTab detail={data} refresh={mutate} autosave={autosave} hasAi={!!data.hasAi} />}
+      {tab === "script" && <ScriptTab detail={data} refresh={mutate} autosave={autosave} />}
       {tab === "edit" && <EditTab detail={data} refresh={mutate} initialVersion={initialVersion ?? null} />}
       {tab === "post" && <PostTab detail={data} refresh={mutate} />}
     </div>

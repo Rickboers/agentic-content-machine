@@ -13,11 +13,11 @@ const count = (sql: string) => get<{ n: number }>(sql)?.n ?? 0;
 export function setupSteps() {
   return {
     goal: !!get("SELECT key FROM settings WHERE key = 'app'"),
-    data: !!secret("tikhub") || !!secret("youtube"),
+    data: !!secret("tikhub"),
     accounts: count("SELECT COUNT(*) AS n FROM accounts") > 0,
     creators: count("SELECT COUNT(*) AS n FROM creators") > 0,
     notifications: pushDeviceCount() > 0,
-    ai: !!secret("anthropic") || !!agentTokenInfo(),
+    ai: !!agentTokenInfo(),
   };
 }
 
@@ -42,6 +42,5 @@ export function overview() {
       ({ series: _s, ...a }) => a),
       latest: g.posts.slice(0, 4),
     },
-    hasAi: !!secret("anthropic"),
   };
 }

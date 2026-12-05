@@ -17,6 +17,6 @@ export const GET = api((req) => {
     }),
     top: feedPosts({ days: 7, sort: "ratio", limit: 12 }).filter((p) => (p.ratio ?? 0) >= 1.5),
     creators: listCreators(),
-    hasKey: !!secret("tikhub") || !!secret("youtube"),
+    hasKey: !!secret("tikhub"),
   };
 });

@@ -42,7 +42,6 @@ export async function tick(now = Date.now()) {
     await step("pictures", async () => (await import("./thumbs")).keepPictures());
     await step("checkins", () => checkinJob(now));
     await step("stuck", () => stuckJob(now));
-    await step("ideas", () => ideasJob(now));
     await step("cleanup", () => cleanupJob(now));
   } finally {
     g.__acmTicking = false;
@@ -51,7 +50,7 @@ export async function tick(now = Date.now()) {
 
 async function feedJob(now: number) {
   const s = getSettings();
-  if (!secret("tikhub") && !secret("youtube")) return;
+  if (!secret("tikhub")) return;
   const due = all<{ id: string; platform: string }>(
     "SELECT id, platform FROM creators WHERE checked_at IS NULL OR checked_at < ? ORDER BY checked_at IS NOT NULL, checked_at LIMIT 4",
     now - s.feedRefreshHours * 3600e3,
@@ -146,19 +145,6 @@ async function stuckJob(now: number) {
     "Move them on, or archive what you won't make.",
     stuck.length === 1 ? `/videos/${stuck[0].id}` : "/videos",
   );
-}
-
-async function ideasJob(now: number) {
-  const s = getSettings();
-  if (!s.ideas.enabled || !secret("anthropic")) return;
-  const today = calendarDay(now, s.timezone);
-  if (minuteOfDay(now, s.timezone) < s.ideas.hour * 60 || lastKey("ideas") === today) return;
-  if (!get("SELECT id FROM posts WHERE source = 'feed' LIMIT 1")) return;
-  mark("ideas", today);
-  const { generateIdeas } = await import("./ai");
-  const ideas = await generateIdeas();
-  const { notify } = await import("./notify");
-  await notify("ideas", "3 new video ideas", ideas.map((i) => i.title).join(" · "), "/videos?stage=idea");
 }
 
 async function cleanupJob(now: number) {

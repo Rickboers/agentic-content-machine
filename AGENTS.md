@@ -23,11 +23,10 @@ DATA_DIR=./demo-data npm run seed:demo   # made-up demo data in a fresh folder
 | `lib/server/db.ts` | SQLite through `node:sqlite`, and the migrations. |
 | `lib/server/videos.ts` | Videos, stages, script versions, comments, edit versions, uploads, the pipeline numbers. |
 | `lib/server/feed.ts`, `growth.ts` | Followed creators and your own accounts; "against their usual". |
-| `lib/server/tikhub.ts`, `youtube.ts` | Data sources. Parse defensively; unknown stays `null`. |
+| `lib/server/tikhub.ts` | The one data source (TikHub). Parse defensively; unknown stays `null`. |
 | `lib/server/posting.ts` | The posting goal, streak and week. |
 | `lib/server/jobs.ts` | Background work, ticking every minute in the server process. |
 | `lib/server/notify.ts` | Bell and web push. |
-| `lib/server/ai.ts` | Optional built-in AI (Anthropic SDK). |
 | `lib/server/storage.ts` | Media on disk or in an S3-compatible bucket (from `.env` or saved in Settings). |
 | `lib/server/checks.ts`, `scripts/doctor.mjs` | Live setup checks, for Settings, the `get_setup_status` tool and the terminal. Keep them in step. |
 | `SETUP.md`, `llms.txt` | The setup runbook agents follow, and the index for AI readers. Update them when setup changes. |
