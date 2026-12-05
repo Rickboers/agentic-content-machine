@@ -106,7 +106,7 @@ claude mcp add --transport http content-machine https://<your-address>/api/mcp \
 
 Configs for Cursor, Codex, VS Code, Gemini CLI and Claude Desktop, the full tool list and the REST API: [docs/agents.md](docs/agents.md).
 
-To have an agent edit on your computer and upload each render for review, drop [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md) into your editing folder.
+To have an agent edit on your computer and upload each render for review, drop [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md) into your editing folder. The app offers it too, under Home → Get set up → Set up your editing folder.
 
 ## How to use it
 

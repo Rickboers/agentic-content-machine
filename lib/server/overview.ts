@@ -4,7 +4,7 @@ import { feedPosts } from "./feed";
 import { growthSummary } from "./growth";
 import { pushDeviceCount } from "./notify";
 import { postingStatus } from "./posting";
-import { getSettings } from "./settings";
+import { getSettings, internal } from "./settings";
 import { dataReady } from "./providers";
 import { agentTokenInfo } from "./auth";
 import { listVideos, pipeline } from "./videos";
@@ -19,6 +19,7 @@ export function setupSteps() {
     creators: count("SELECT COUNT(*) AS n FROM creators") > 0,
     notifications: pushDeviceCount() > 0,
     ai: !!agentTokenInfo(),
+    editing: !!internal.get("setup.editing"),
   };
 }
 

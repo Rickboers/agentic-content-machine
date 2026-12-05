@@ -127,7 +127,7 @@ There's no AI key to set up. AI comes from the agent the owner already uses (Cla
 
 ## 9. Set up the editing folder
 
-If the owner edits with an agent on their computer, copy [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md) into their editing folder and make sure that agent has the MCP server connected. Then "do the comments on v2 of 'X'" works end to end: edit locally, upload the render as the next version, reply with the review link.
+If the owner edits with an agent on their computer, copy [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md) into their editing folder (it's also on Home → Get set up → Set up your editing folder, with Download and Copy) and make sure that agent has the MCP server connected. Then "do the comments on v2 of 'X'" works end to end: edit locally, upload the render as the next version, reply with the review link.
 
 ## Done when
 

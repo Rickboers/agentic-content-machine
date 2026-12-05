@@ -1,5 +1,6 @@
 "use client";
-import { Bell, Bot, Check, ChevronRight, KeyRound, Target, TrendingUp, Users } from "lucide-react";
+import { Bell, Bot, Check, ChevronRight, Copy, Download, FolderOpen, KeyRound, Target, TrendingUp, Users } from "lucide-react";
+import { EDITING_AGENTS_MD } from "@/lib/editing-agents";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ import { enablePush } from "@/lib/push-client";
 import type { Platform, Settings } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export type SetupState = { goal: boolean; data: boolean; accounts: boolean; creators: boolean; notifications: boolean; ai: boolean };
+export type SetupState = { goal: boolean; data: boolean; accounts: boolean; creators: boolean; notifications: boolean; ai: boolean; editing: boolean };
 type Step = keyof SetupState;
 
 const STEPS: { id: Step; title: string; text: string; icon: typeof Target; color: string; optional?: boolean }[] = [
@@ -23,6 +24,7 @@ const STEPS: { id: Step; title: string; text: string; icon: typeof Target; color
   { id: "creators", title: "Follow creators", text: "What's working for people you learn from (uses TikHub).", icon: Users, color: "#af52de", optional: true },
   { id: "notifications", title: "Turn on notifications", text: "Check-ins and stand-out posts on your phone.", icon: Bell, color: "#007aff", optional: true },
   { id: "ai", title: "Connect your AI agent", text: "Claude, ChatGPT, Cursor… for ideas, scripts and edits.", icon: Bot, color: "#5856d6", optional: true },
+  { id: "editing", title: "Set up your editing folder", text: "A starter AGENTS.md so an agent edits and uploads versions.", icon: FolderOpen, color: "#ff3b30", optional: true },
 ];
 
 export function SetupCard({ setup, settings, onChange }: { setup: SetupState; settings: Settings; onChange: () => void }) {
@@ -88,6 +90,7 @@ function StepDialog({ step, settings, onClose, onChange }: { step: Step | null; 
         {step === "creators" && <CreatorsStep onDone={() => (onChange(), onClose())} />}
         {step === "notifications" && <NotificationsStep onDone={() => (onChange(), onClose())} />}
         {step === "ai" && <AiStep onDone={() => (onChange(), onClose())} />}
+        {step === "editing" && <EditingStep onDone={onChange} />}
       </DialogContent>
     </Dialog>
   );
@@ -277,6 +280,67 @@ function AiStep({ onDone }: { onDone: () => void }) {
       <DialogFooter>
         <Button asChild>
           <Link href="/settings#agents">Set up agent access</Link>
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+function EditingStep({ onDone }: { onDone: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const taken = () => void request("/api/setup/editing", { method: "POST" }).then(onDone, () => null);
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Set up your editing folder (optional)</DialogTitle>
+        <DialogDescription>
+          Edit on your computer with an AI agent (Claude Code, Codex…). This starter AGENTS.md tells it how: edit with ffmpeg, upload each render here as a new version, handle your comments, and reply with the review link.
+        </DialogDescription>
+      </DialogHeader>
+      <ol className="space-y-2 text-[14px]">
+        <li className="flex gap-2">
+          <span className="font-semibold text-muted-foreground">1.</span>
+          <span>Save AGENTS.md into the folder where you edit, for example <code className="rounded bg-raised px-1 text-[13px]">~/Videos/edits</code>.</span>
+        </li>
+        <li className="flex gap-2">
+          <span className="font-semibold text-muted-foreground">2.</span>
+          <span>
+            Connect your agent to this app once (
+            <Link href="/settings#agents" className="text-primary">
+              Settings → Agents
+            </Link>
+            ).
+          </span>
+        </li>
+        <li className="flex gap-2">
+          <span className="font-semibold text-muted-foreground">3.</span>
+          <span>Open the agent in that folder and ask, for example: &quot;Edit raw/take1.mov into a 40-second short for &apos;My video&apos; and upload it.&quot;</span>
+        </li>
+      </ol>
+      <pre className="max-h-48 overflow-y-auto rounded-xl bg-raised p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap">{EDITING_AGENTS_MD}</pre>
+      <DialogFooter>
+        <Button
+          variant="secondary"
+          onClick={async () => {
+            await navigator.clipboard.writeText(EDITING_AGENTS_MD).catch(() => toast.error("Couldn't copy"));
+            setCopied(true);
+            taken();
+          }}
+        >
+          {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
+        </Button>
+        <Button
+          onClick={() => {
+            const url = URL.createObjectURL(new Blob([EDITING_AGENTS_MD], { type: "text/markdown" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "AGENTS.md";
+            a.click();
+            URL.revokeObjectURL(url);
+            taken();
+          }}
+        >
+          <Download /> Download AGENTS.md
         </Button>
       </DialogFooter>
     </>
