@@ -1,7 +1,7 @@
 import { api } from "@/lib/server/api";
 import { feedPosts, listCreators } from "@/lib/server/feed";
 import type { Platform } from "@/lib/types";
-import { secret } from "@/lib/server/settings";
+import { activeProvider, dataReady } from "@/lib/server/providers";
 
 export const GET = api((req) => {
   const q = req.nextUrl.searchParams;
@@ -17,6 +17,7 @@ export const GET = api((req) => {
     }),
     top: feedPosts({ days: 7, sort: "ratio", limit: 12 }).filter((p) => (p.ratio ?? 0) >= 1.5),
     creators: listCreators(),
-    hasKey: !!secret("tikhub"),
+    hasKey: dataReady(),
+    provider: activeProvider().name,
   };
 });

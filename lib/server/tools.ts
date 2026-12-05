@@ -7,7 +7,8 @@ import { addCreator, feedPosts, getFeedPost, listCreators, refreshCreator, remov
 import { growthSummary } from "./growth";
 import { notify } from "./notify";
 import { postingStatus } from "./posting";
-import { getSettings, setSecret, updateSettings } from "./settings";
+import { getSettings, updateSettings } from "./settings";
+import { activeProvider, setActiveProvider, setProviderKey } from "./providers";
 import { runChecks } from "./checks";
 import { checkAccount, setAccount } from "./growth";
 import { s3Config, saveS3Config, testS3 } from "./storage";
@@ -50,13 +51,14 @@ export const TOOLS = [
     run: () => runChecks(),
   }),
   tool({
-    name: "save_tikhub_key",
+    name: "save_data_key",
     description:
-      "Save the owner's TikHub key, the one key Feed and Growth need (all four platforms). It is write-only: it can never be read back. Returns whether it works and the balance. Never repeat a key in chat.",
-    input: z.object({ key: z.string().min(10).max(500) }),
+      "Save the key for the social data provider (TikHub unless the owner uses another; get_setup_status lists them). Feed and Growth need it. Write-only: it can never be read back. Returns whether it works. Never repeat a key in chat.",
+    input: z.object({ key: z.string().min(10).max(500), provider: z.string().optional().describe("Provider id; defaults to the active one (tikhub)") }),
     run: async (a) => {
-      setSecret("tikhub", a.key);
-      return (await runChecks()).checks.find((c) => c.name === "TikHub");
+      if (a.provider && a.provider !== activeProvider().id) setActiveProvider(a.provider);
+      setProviderKey(a.provider ?? activeProvider().id, a.key);
+      return (await runChecks()).checks[0];
     },
   }),
   tool({

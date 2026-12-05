@@ -1,27 +1,13 @@
-// Public posts and follower counts through TikHub (https://tikhub.io), one API
-// key for Instagram, TikTok, YouTube and X. Each call costs about $0.001.
+// TikHub (https://tikhub.io): one API key for public posts and follower counts
+// on Instagram, TikTok, YouTube and X. Each call costs about $0.001.
 // Responses vary, so everything is read defensively and unknown stays null.
 import type { Platform } from "@/lib/types";
-import { secret } from "./settings";
+import type { FetchedPost, FetchedProfile, ProviderAccount, SocialProvider } from "./types";
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const text = (v: unknown) => (typeof v === "string" ? v : "");
-
-export type FetchedPost = {
-  externalId: string;
-  url: string;
-  title: string;
-  thumbnail: string | null;
-  format: "short" | "long" | "post";
-  publishedAt: number | null;
-  views: number | null;
-  likes: number | null;
-  comments: number | null;
-  shares: number | null;
-  saves: number | null;
-};
 
 export function metric(v: unknown): number | null {
   if (typeof v === "number") return Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
@@ -60,8 +46,7 @@ function lastImage(v: unknown): string | null {
   return null;
 }
 
-async function call(path: string, params: Record<string, string>): Promise<Obj> {
-  const key = secret("tikhub");
+async function call(path: string, params: Record<string, string>, key: string): Promise<Obj> {
   if (!key) throw Error("Add a TikHub API key in Settings to read social accounts.");
   let res: Response;
   try {
@@ -195,56 +180,56 @@ function parseX(data: Obj, handle: string): FetchedPost[] {
 
 // --- Calls ---
 
-async function youtubeChannelId(handle: string, url: string, known?: string | null) {
+async function youtubeChannelId(handle: string, url: string, known: string | null | undefined, key: string) {
   if (known) return known;
   if (/^UC[\w-]{22}$/.test(handle)) return handle;
-  const r = await call("youtube/web_v2/get_channel_id", { channel_url: url });
+  const r = await call("youtube/web_v2/get_channel_id", { channel_url: url }, key);
   const id = text(r.channel_id);
   if (!/^UC[\w-]{22}$/.test(id)) throw Error("YouTube channel could not be found.");
   return id;
 }
 
-async function youtubeShorts(channelId: string): Promise<Obj> {
+async function youtubeShorts(channelId: string, key: string): Promise<Obj> {
   try {
-    const d = await call("youtube/web/get_channel_short_videos", { channel_id: channelId });
+    const d = await call("youtube/web/get_channel_short_videos", { channel_id: channelId }, key);
     if (!Array.isArray(d.videos)) throw Error("unreadable");
     return { shorts: d.videos.map((v) => ({ ...obj(v), view_count: obj(v).view_count ?? obj(v).number_of_views })) };
   } catch {
-    return call("youtube/web_v2/get_channel_shorts", { channel_id: channelId, need_format: "true" });
+    return call("youtube/web_v2/get_channel_shorts", { channel_id: channelId, need_format: "true" }, key);
   }
 }
 
 /** An account's newest posts. Reposts and replies are left out. */
-export async function fetchPosts(a: { platform: Platform; handle: string; url: string; channelId?: string | null }) {
+async function fetchPosts(a: ProviderAccount, key: string): Promise<{ posts: FetchedPost[]; channelId?: string | null }> {
   const handle = a.handle.replace(/^@/, "");
   if (a.platform === "instagram")
-    return { posts: parseInstagram(await call("instagram/v2/fetch_user_reels", { username: handle }), handle) };
+    return { posts: parseInstagram(await call("instagram/v2/fetch_user_reels", { username: handle }, key), handle) };
   if (a.platform === "tiktok")
     return {
       posts: parseTikTok(
-        await call("tiktok/app/v3/fetch_user_post_videos", { unique_id: handle, count: "30", max_cursor: "0" }),
+        await call("tiktok/app/v3/fetch_user_post_videos", { unique_id: handle, count: "30", max_cursor: "0" }, key),
         handle,
       ),
     };
   if (a.platform === "x")
-    return { posts: parseX(await call("twitter/web/fetch_user_post_tweet", { screen_name: handle }), handle) };
-  const channelId = await youtubeChannelId(a.handle, a.url, a.channelId);
+    return { posts: parseX(await call("twitter/web/fetch_user_post_tweet", { screen_name: handle }, key), handle) };
+  const channelId = await youtubeChannelId(a.handle, a.url, a.channelId, key);
   const results = await Promise.allSettled([
-    call("youtube/web_v2/get_channel_videos", { channel_id: channelId, language_code: "en-US", need_format: "true" }).then((d) =>
+    call("youtube/web_v2/get_channel_videos", { channel_id: channelId, language_code: "en-US", need_format: "true" }, key).then((d) =>
       parseYouTube(d, false),
     ),
-    youtubeShorts(channelId).then((d) => parseYouTube(d, true)),
+    youtubeShorts(channelId, key).then((d) => parseYouTube(d, true)),
   ]);
   if (results.every((r) => r.status === "rejected")) throw (results[0] as PromiseRejectedResult).reason;
   return { channelId, posts: results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])) };
 }
 
 /** Follower count, plus a display name and picture when the call gives them. */
-export async function fetchProfile(a: { platform: Platform; handle: string; url: string; channelId?: string | null }) {
+async function fetchProfile(a: ProviderAccount, key: string): Promise<FetchedProfile> {
   const handle = a.handle.replace(/^@/, "");
   if (a.platform === "instagram") {
-    const d = await call("instagram/v2/fetch_user_info", { username: handle }).catch(() =>
-      call("instagram/v1/fetch_user_info_by_username", { username: handle }),
+    const d = await call("instagram/v2/fetch_user_info", { username: handle }, key).catch(() =>
+      call("instagram/v1/fetch_user_info_by_username", { username: handle }, key),
     );
     const u = obj(d.user ?? d);
     return {
@@ -254,7 +239,7 @@ export async function fetchProfile(a: { platform: Platform; handle: string; url:
     };
   }
   if (a.platform === "tiktok") {
-    const d = await call("tiktok/web/fetch_user_profile", { uniqueId: handle });
+    const d = await call("tiktok/web/fetch_user_profile", { uniqueId: handle }, key);
     const info = obj(d.userInfo);
     const user = obj(info.user);
     const stats = obj(info.statsV2 ?? info.stats);
@@ -265,15 +250,15 @@ export async function fetchProfile(a: { platform: Platform; handle: string; url:
     };
   }
   if (a.platform === "x") {
-    const d = await call("twitter/web/fetch_user_profile", { screen_name: handle });
+    const d = await call("twitter/web/fetch_user_profile", { screen_name: handle }, key);
     return {
       followers: metric(d.sub_count ?? d.followers ?? d.followers_count ?? obj(d.legacy).followers_count),
       name: text(d.name) || null,
       avatar: https(text(d.avatar).replace(/_normal(\.\w+)$/, "_400x400$1")),
     };
   }
-  const channelId = await youtubeChannelId(a.handle, a.url, a.channelId);
-  const d = await call("youtube/web/get_channel_info", { channel_id: channelId });
+  const channelId = await youtubeChannelId(a.handle, a.url, a.channelId, key);
+  const d = await call("youtube/web/get_channel_info", { channel_id: channelId }, key);
   const avatars = d.avatar ?? d.avatars ?? d.thumbnail ?? d.thumbnails;
   return {
     channelId,
@@ -283,5 +268,26 @@ export async function fetchProfile(a: { platform: Platform; handle: string; url:
   };
 }
 
-/** Rough cost of one check, in US dollars, for the Settings estimate. */
-export const COST_PER_CHECK: Record<Platform, number> = { instagram: 0.002, tiktok: 0.001, youtube: 0.003, x: 0.001 };
+async function check(key: string) {
+  try {
+    const res = await fetch("https://api.tikhub.io/api/v1/tikhub/user/get_user_info", { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) });
+    if (res.status === 401 || res.status === 403) return { ok: false, detail: "The key was rejected.", fix: "Make a new key in the TikHub dashboard and save it again." };
+    const body = (await res.json().catch(() => ({}))) as { user_data?: { balance?: number; free_credit?: number } };
+    const balance = (body.user_data?.balance ?? 0) + (body.user_data?.free_credit ?? 0);
+    return { ok: balance > 0, detail: `Key works. Balance $${balance.toFixed(2)}.`, fix: balance > 0 ? undefined : "Top up the TikHub balance; checks fail without credit." };
+  } catch {
+    return { ok: null, detail: "Couldn't reach TikHub to check." };
+  }
+}
+
+export const tikhub: SocialProvider = {
+  id: "tikhub",
+  name: "TikHub",
+  website: "https://tikhub.io",
+  keyEnv: "TIKHUB_API_KEY",
+  platforms: ["instagram", "tiktok", "youtube", "x"] satisfies Platform[],
+  pricing: "about $0.001 a check",
+  fetchPosts,
+  fetchProfile,
+  check,
+};

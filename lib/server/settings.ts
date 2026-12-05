@@ -59,24 +59,3 @@ export const internal = {
   set: (key: string, value: unknown) => writeJson(`internal.${key}`, value),
   delete: (key: string) => run("DELETE FROM settings WHERE key = ?", `internal.${key}`),
 };
-
-// The one API key (TikHub). An environment variable always wins over one saved in Settings.
-export const SECRETS = {
-  tikhub: "TIKHUB_API_KEY",
-} as const;
-export type SecretName = keyof typeof SECRETS;
-
-export function secret(name: SecretName): string | undefined {
-  const env = process.env[SECRETS[name]];
-  if (env && env.trim()) return env.trim();
-  const saved = internal.get<string>(`secret.${name}`);
-  return saved && saved.trim() ? saved.trim() : undefined;
-}
-export function secretSource(name: SecretName): "env" | "saved" | null {
-  if (process.env[SECRETS[name]]?.trim()) return "env";
-  return internal.get<string>(`secret.${name}`) ? "saved" : null;
-}
-export function setSecret(name: SecretName, value: string | null) {
-  if (value && value.trim()) internal.set(`secret.${name}`, value.trim());
-  else internal.delete(`secret.${name}`);
-}

@@ -23,7 +23,7 @@ DATA_DIR=./demo-data npm run seed:demo   # made-up demo data in a fresh folder
 | `lib/server/db.ts` | SQLite through `node:sqlite`, and the migrations. |
 | `lib/server/videos.ts` | Videos, stages, script versions, comments, edit versions, uploads, the pipeline numbers. |
 | `lib/server/feed.ts`, `growth.ts` | Followed creators and your own accounts; "against their usual". |
-| `lib/server/tikhub.ts` | The one data source (TikHub). Parse defensively; unknown stays `null`. |
+| `lib/server/providers/` | Social data providers behind one contract (`types.ts`); TikHub is the built-in one, `_template.ts` starts another (guide: `docs/providers.md`). Parse defensively; unknown stays `null`. |
 | `lib/server/posting.ts` | The posting goal, streak and week. |
 | `lib/server/jobs.ts` | Background work, ticking every minute in the server process. |
 | `lib/server/notify.ts` | Bell and web push. |

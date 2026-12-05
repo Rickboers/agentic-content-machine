@@ -31,7 +31,9 @@ if (!health?.ok && env.APP_URL) {
 }
 line(health?.ok ?? false, "App", health?.ok ? `running at ${base}` : `not answering at ${base}`, "Start it: docker compose up -d (or npm run build && npm start).");
 
-if (!set("TIKHUB_API_KEY")) line(null, "TikHub", "not in .env (it may be saved in Settings instead; check there)");
+if (set("DATA_PROVIDER") && env.DATA_PROVIDER.trim() !== "tikhub")
+  line(null, "Data provider", `${env.DATA_PROVIDER.trim()} (check it in Settings → Connections)`);
+else if (!set("TIKHUB_API_KEY")) line(null, "TikHub", "not in .env (it may be saved in Settings instead; check there)");
 else {
   const r = await get("https://api.tikhub.io/api/v1/tikhub/user/get_user_info", { headers: { Authorization: `Bearer ${env.TIKHUB_API_KEY.trim()}` } });
   if (!r) line(null, "TikHub", "couldn't reach tikhub.io");

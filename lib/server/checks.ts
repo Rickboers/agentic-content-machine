@@ -1,32 +1,13 @@
 // "Is everything set up and working?" One answer for the Settings page, the
-// MCP get_setup_status tool and agents doing the setup. The TikHub check is an
-// account call that reads no posts.
+// MCP get_setup_status tool and agents doing the setup. The data provider check
+// is an account call that reads no posts.
 import { s3Config, storageKind, testS3 } from "./storage";
-import { secret, secretSource } from "./settings";
+import { activeProvider, checkProvider, PROVIDERS, providerKeySource } from "./providers";
 import { setupSteps } from "./overview";
 import { pushDeviceCount } from "./notify";
 import { agentTokenInfo } from "./auth";
 
 export type Check = { name: string; ok: boolean | null; detail: string; fix?: string };
-
-async function tikhub(): Promise<Check> {
-  const key = secret("tikhub");
-  if (!key) return { name: "TikHub", ok: false, detail: "No key yet.", fix: "Create an API key at tikhub.io and save it (Settings → Data source, TIKHUB_API_KEY, or the save_tikhub_key tool)." };
-  try {
-    const res = await fetch("https://api.tikhub.io/api/v1/tikhub/user/get_user_info", { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15000) });
-    if (res.status === 401 || res.status === 403) return { name: "TikHub", ok: false, detail: "The key was rejected.", fix: "Make a new key in the TikHub dashboard and save it again." };
-    const body = (await res.json().catch(() => ({}))) as { user_data?: { balance?: number; free_credit?: number } };
-    const balance = (body.user_data?.balance ?? 0) + (body.user_data?.free_credit ?? 0);
-    return {
-      name: "TikHub",
-      ok: balance > 0,
-      detail: `Key works. Balance $${balance.toFixed(2)}.`,
-      fix: balance > 0 ? undefined : "Top up the TikHub balance; checks fail without credit.",
-    };
-  } catch {
-    return { name: "TikHub", ok: null, detail: "Couldn't reach TikHub to check." };
-  }
-}
 
 async function storage(): Promise<Check> {
   const c = s3Config();
@@ -46,18 +27,19 @@ async function storage(): Promise<Check> {
 }
 
 export async function runChecks() {
-  const [t, s] = await Promise.all([tikhub(), storage()]);
+  const [t, s] = await Promise.all([checkProvider(), storage()]);
   const steps = setupSteps();
   return {
     steps,
     checks: [t, s],
     storage: storageKind(),
-    keys: { tikhub: secretSource("tikhub") },
+    provider: { id: activeProvider().id, name: activeProvider().name, available: PROVIDERS.map((p) => p.id) },
+    keys: Object.fromEntries(PROVIDERS.map((p) => [p.id, providerKeySource(p)])),
     pushDevices: pushDeviceCount(),
     agentToken: !!agentTokenInfo(),
     next: [
       !steps.goal && "Set the posting goal (update_settings, or Home → Get set up).",
-      !steps.data && "Save a TikHub key.",
+      !steps.data && `Save a ${activeProvider().name} key (save_data_key).`,
       !steps.accounts && "Add the owner's own accounts for Growth (set_own_account).",
       !steps.creators && "Follow 5 to 20 creators in the owner's niche (follow_creator).",
       !steps.notifications && "The owner turns on notifications on their phone (Settings → Notifications; on iPhone after Add to Home Screen).",

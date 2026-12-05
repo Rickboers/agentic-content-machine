@@ -160,14 +160,14 @@ export function KeysStep({ onDone }: { onDone: () => void }) {
           <a className="text-primary" href="https://tikhub.io" target="_blank" rel="noreferrer">
             tikhub.io
           </a>
-          , add a few dollars of credit, and create an API key in the dashboard.
+          , add a few dollars of credit, and create an API key in the dashboard. Using another data provider? Pick it in Settings.
         </p>
       </div>
       <DialogFooter>
         <Button
           disabled={!tikhub.trim()}
           onClick={async () => {
-            const ok = await act(() => request("/api/settings/keys", { body: { name: "tikhub", value: tikhub.trim() } }), "Saved");
+            const ok = await act(() => request("/api/settings/keys", { body: { value: tikhub.trim() } }), "Saved");
             if (ok) onDone();
           }}
         >

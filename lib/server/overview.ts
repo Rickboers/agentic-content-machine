@@ -4,7 +4,8 @@ import { feedPosts } from "./feed";
 import { growthSummary } from "./growth";
 import { pushDeviceCount } from "./notify";
 import { postingStatus } from "./posting";
-import { getSettings, secret } from "./settings";
+import { getSettings } from "./settings";
+import { dataReady } from "./providers";
 import { agentTokenInfo } from "./auth";
 import { listVideos, pipeline } from "./videos";
 
@@ -13,7 +14,7 @@ const count = (sql: string) => get<{ n: number }>(sql)?.n ?? 0;
 export function setupSteps() {
   return {
     goal: !!get("SELECT key FROM settings WHERE key = 'app'"),
-    data: !!secret("tikhub"),
+    data: dataReady(),
     accounts: count("SELECT COUNT(*) AS n FROM accounts") > 0,
     creators: count("SELECT COUNT(*) AS n FROM creators") > 0,
     notifications: pushDeviceCount() > 0,

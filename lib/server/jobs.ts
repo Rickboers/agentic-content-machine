@@ -4,7 +4,8 @@
 import { calendarDay, minuteOfDay, postDay } from "@/lib/time";
 import { compact } from "@/lib/format";
 import { all, get, run } from "./db";
-import { getSettings, secret } from "./settings";
+import { getSettings } from "./settings";
+import { dataReady } from "./providers";
 
 const g = globalThis as unknown as { __acmJobs?: NodeJS.Timeout; __acmTicking?: boolean };
 
@@ -50,7 +51,7 @@ export async function tick(now = Date.now()) {
 
 async function feedJob(now: number) {
   const s = getSettings();
-  if (!secret("tikhub")) return;
+  if (!dataReady()) return;
   const due = all<{ id: string; platform: string }>(
     "SELECT id, platform FROM creators WHERE checked_at IS NULL OR checked_at < ? ORDER BY checked_at IS NOT NULL, checked_at LIMIT 4",
     now - s.feedRefreshHours * 3600e3,

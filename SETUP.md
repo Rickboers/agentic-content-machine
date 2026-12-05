@@ -5,7 +5,7 @@ This file is written so an AI agent can set the Content Machine up for its owner
 ## Rules for the agent
 
 - **Ask the owner before** creating accounts, entering payment details, or spending money. Sign-ups and payments are theirs to do; you can open the pages and fill in the rest.
-- **Never show a key or secret in the chat, a log or a commit.** Put keys only in `.env` (never committed), in the app's Settings, or through the MCP tools `save_tikhub_key` and `configure_storage`, which can't read them back.
+- **Never show a key or secret in the chat, a log or a commit.** Put keys only in `.env` (never committed), in the app's Settings, or through the MCP tools `save_data_key` and `configure_storage`, which can't read them back.
 - **Verify every step** with the check listed under it. `npm run doctor` (terminal) and the MCP tool `get_setup_status` check everything for real and say what to fix.
 - Don't open the app to the internet. Keep it on `localhost` or a private network (step 5).
 - Nothing in this app posts to social media. Don't try to make it.
@@ -62,10 +62,13 @@ To keep going over MCP, the owner makes an agent token in **Settings → Agents*
 
 ## 4. TikHub (needed for Feed and Growth)
 
+If the owner already has another social data API, use it instead: follow [docs/providers.md](docs/providers.md) to add it, then save its key the same way.
+
+
 1. Open <https://tikhub.io>. The owner signs up and adds a little credit (a few dollars is plenty to start).
 2. In the TikHub dashboard, create an API key.
 3. Save it, one of three ways:
-   - MCP: `save_tikhub_key { key }`
+   - MCP: `save_data_key { key }`
    - In the app: Settings → Data source → TikHub → Add
    - On the server: `TIKHUB_API_KEY=` in `.env`, then restart (`docker compose up -d`)
 

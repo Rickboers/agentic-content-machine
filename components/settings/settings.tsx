@@ -17,7 +17,12 @@ import { cn } from "@/lib/utils";
 
 type Data = {
   settings: S;
-  keys: Record<"tikhub", "env" | "saved" | null>;
+  provider: {
+    id: string;
+    locked: boolean;
+    keySource: "env" | "saved" | null;
+    options: { id: string; name: string; website: string; pricing: string; keyEnv: string; platforms: string[] }[];
+  };
   agentToken: { hint: string; createdAt: number } | null;
   storage: "local" | "s3";
   jobs: { name: string; last_run_at: number | null; last_error: string | null }[];
@@ -70,8 +75,38 @@ export function Settings() {
         <TextRow label="Niche" value={s.niche} onSave={(niche) => patch({ niche })} placeholder="e.g. AI tools for small businesses" />
       </Group>
 
-      <Group id="keys" title="Data source" foot="The key is stored on your server only. A key set in the environment (.env) always wins and can't be changed here.">
-        <KeyRow name="tikhub" label="TikHub" hint="Instagram, TikTok, YouTube, X. About $0.001 a check." state={data.keys.tikhub} onChange={() => mutate()} />
+      <Group
+        id="keys"
+        title="Data source"
+        foot="Reads public posts and numbers for Feed and Growth. The key is stored on your server only; one set in .env always wins. Use another provider by adding it (docs/providers.md, an AI agent can do it)."
+      >
+        {data.provider.options.length > 1 && (
+          <Row label="Provider">
+            <Select
+              value={data.provider.id}
+              disabled={data.provider.locked}
+              onValueChange={async (use) => {
+                await act(() => request("/api/settings/keys", { body: { use } }));
+                mutate();
+              }}
+            >
+              <SelectTrigger className="w-40" aria-label="Provider">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {data.provider.options.map((o) => (
+                  <SelectItem key={o.id} value={o.id}>
+                    {o.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Row>
+        )}
+        {(() => {
+          const p = data.provider.options.find((o) => o.id === data.provider.id)!;
+          return <KeyRow name={p.id} label={p.name} hint={`${p.platforms.length === 4 ? "Instagram, TikTok, YouTube, X" : p.platforms.join(", ")}. ${p.pricing[0].toUpperCase()}${p.pricing.slice(1)}.`} state={data.provider.keySource} onChange={() => mutate()} />;
+        })()}
         <Row label="Check Feed every">
           <Select value={String(s.feedRefreshHours)} onValueChange={(v) => patch({ feedRefreshHours: Number(v) })}>
             <SelectTrigger className="w-28" aria-label="Feed refresh">
@@ -307,7 +342,7 @@ function KeyRow({ name, label, hint, state, onChange }: { name: string; label: s
           className="flex w-full gap-2"
           onSubmit={async (e) => {
             e.preventDefault();
-            await act(() => request("/api/settings/keys", { body: { name, value } }), "Saved");
+            await act(() => request("/api/settings/keys", { body: { provider: name, value } }), "Saved");
             setEditing(false);
             setValue("");
             onChange();
@@ -334,7 +369,7 @@ function KeyRow({ name, label, hint, state, onChange }: { name: string; label: s
               aria-label={`Remove ${label}`}
               onClick={async () => {
                 if (!confirm(`Remove the ${label} key?`)) return;
-                await act(() => request("/api/settings/keys", { body: { name, value: null } }));
+                await act(() => request("/api/settings/keys", { body: { provider: name, value: null } }));
                 onChange();
               }}
             >

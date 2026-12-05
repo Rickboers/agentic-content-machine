@@ -4,22 +4,18 @@ import type { Creator, FeedPost, Platform } from "@/lib/types";
 import { engagementOf, median } from "@/lib/format";
 import { parseProfile } from "@/lib/platforms";
 import { all, get, newId, run, tx } from "./db";
-import { fetchPosts, fetchProfile, type FetchedPost } from "./tikhub";
-import { secret } from "./settings";
+import { readPosts, readProfile } from "./providers";
+import type { FetchedPost } from "./providers/types";
+export { canRead } from "./providers";
 import { bad, notFound } from "./api";
 
 const DAY = 864e5;
 
-export function canRead(platform: Platform) {
-  void platform;
-  return !!secret("tikhub");
-}
-
-/** Posts and profile for any account, through TikHub. */
+/** Posts, and the profile when asked, through the active data provider. */
 export async function readAccount(a: { platform: Platform; handle: string; url: string; channelId?: string | null }, withProfile: boolean) {
-  const { posts, channelId } = (await fetchPosts(a)) as { posts: FetchedPost[]; channelId?: string };
-  const profile = withProfile ? await fetchProfile({ ...a, channelId: channelId ?? a.channelId }) : null;
-  return { channelId: channelId ?? (profile as { channelId?: string } | null)?.channelId ?? a.channelId ?? null, posts, profile };
+  const { posts, channelId } = await readPosts(a);
+  const profile = withProfile ? await readProfile({ ...a, channelId: channelId ?? a.channelId }) : null;
+  return { channelId: channelId ?? profile?.channelId ?? a.channelId ?? null, posts, profile };
 }
 
 /**

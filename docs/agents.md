@@ -87,7 +87,7 @@ Client config formats change; if one of these doesn't work, check your client's 
 | Tool | What it does |
 | --- | --- |
 | `get_setup_status` | What's set up, live checks of TikHub (with balance), the optional keys and the bucket, and what to do next. |
-| `save_tikhub_key` | Save the TikHub key (write-only; never read back). |
+| `save_data_key` | Save the data provider's key (TikHub by default; write-only, never read back). |
 | `configure_storage` | Use a Cloudflare R2 (or other S3) bucket for edit files; tested before saving. |
 | `update_settings`, `set_own_account` | Posting goal, time zone, niche, check-in times; the owner's own accounts for Growth. |
 | `get_overview` | Start here: posting against the goal, the pipeline and bottleneck, the week's Feed outliers, followers. |
