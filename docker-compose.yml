@@ -1,0 +1,19 @@
+# Start:   docker compose up -d
+# Open:    http://localhost:3000 on this machine (see docs/private-access.md for your phone)
+services:
+  app:
+    build: .
+    # Or use a published image: image: ghcr.io/<owner>/agentic-content-machine:latest
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    ports:
+      # Only reachable from this machine. Keep it that way: reach it from your
+      # phone through Tailscale or an SSH tunnel, never by opening the port.
+      - "127.0.0.1:3000:3000"
+    mem_limit: 768m

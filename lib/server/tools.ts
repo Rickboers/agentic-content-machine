@@ -1,0 +1,296 @@
+// The agent tools. The MCP server (/api/mcp) lists exactly these, so any AI
+// that speaks MCP (Claude, ChatGPT, Cursor, Codex, Gemini CLI...) can run the
+// whole machine: read the feed, write scripts, handle comments, upload edits.
+import { z } from "zod";
+import { STAGE_IDS, type Stage } from "@/lib/types";
+import { addCreator, feedPosts, getFeedPost, listCreators, refreshCreator, removeCreator } from "./feed";
+import { growthSummary } from "./growth";
+import { notify } from "./notify";
+import { postingStatus } from "./posting";
+import { getSettings } from "./settings";
+import {
+  addComment, createUpload, createVideo, finishUpload, getVideo, listComments, listEditVersions, listScriptVersions,
+  listVideos, moveVideo, pipeline, saveScriptVersion, setArchived, setPosted, setReady, updateComment, updateVideo,
+} from "./videos";
+
+export type ToolContext = { baseUrl: string };
+type Tool<S extends z.ZodObject> = {
+  name: string;
+  description: string;
+  input: S;
+  run: (args: z.infer<S>, ctx: ToolContext) => Promise<unknown> | unknown;
+};
+const tool = <S extends z.ZodObject>(t: Tool<S>) => t as unknown as Tool<z.ZodObject>;
+
+const id = z.string().min(1).max(64);
+const stage = z.enum(STAGE_IDS as [Stage, ...Stage[]]);
+const videoLink = (ctx: ToolContext, videoId: string, extra = "") => `${ctx.baseUrl}/videos/${videoId}${extra}`;
+
+function slimVideo(v: ReturnType<typeof getVideo>, ctx: ToolContext) {
+  return {
+    id: v.id, title: v.title, format: v.format, stage: v.stage, link: videoLink(ctx, v.id),
+    ready: !!v.readyAt, posted: !!v.postedAt, archived: !!v.archivedAt, suggestedByAi: v.suggested,
+    sourceUrl: v.sourceUrl, openComments: v.openComments, editVersions: v.versions,
+    inStageSince: new Date(v.stageChangedAt).toISOString(),
+  };
+}
+
+export const TOOLS = [
+  tool({
+    name: "get_overview",
+    description:
+      "Start here. Today's posting against the goal, the video pipeline (counts per stage, bottleneck, what's closest to posting), the best feed posts this week and follower totals.",
+    input: z.object({}),
+    run: (_a, ctx) => {
+      const p = pipeline();
+      const g = growthSummary(30);
+      return {
+        settings: { niche: getSettings().niche, goals: getSettings().goals },
+        posting: postingStatus(),
+        pipeline: { ...p, next: p.next.map((v) => slimVideo(v, ctx)) },
+        topFeedThisWeek: feedPosts({ days: 7, sort: "ratio", limit: 5 }).map((f) => ({
+          id: f.id, url: f.url, creator: f.creator.handle, views: f.views, timesUsual: f.ratio, title: f.title.slice(0, 200),
+        })),
+        growth: { followers: g.total.followers, lastWeek: g.total.week, engagement30d: g.period.engagement, views30d: g.period.views },
+      };
+    },
+  }),
+  tool({
+    name: "list_videos",
+    description: "List videos on the board, newest first. Stages: idea, script, film, edit, post.",
+    input: z.object({ stage: stage.optional(), archived: z.boolean().optional().describe("Only archived videos") }),
+    run: (a, ctx) =>
+      listVideos({ archived: a.archived }).filter((v) => !a.stage || v.stage === a.stage).map((v) => slimVideo(v, ctx)),
+  }),
+  tool({
+    name: "get_video",
+    description:
+      "One video in full: script, notes, post package (text per platform), script versions, edit versions with their file links, and every comment (with the script words or the moment in an edit it points at).",
+    input: z.object({ video_id: id }),
+    run: (a, ctx) => {
+      const v = getVideo(a.video_id);
+      return {
+        ...slimVideo(v, ctx),
+        script: v.script,
+        notes: v.notes,
+        post: v.post,
+        thumbnailUrl: v.thumbnailUrl ? ctx.baseUrl + v.thumbnailUrl : null,
+        scriptVersions: listScriptVersions(v.id).map((s) => ({ number: s.number, note: s.note, author: s.author, createdAt: new Date(s.createdAt).toISOString() })),
+        editVersions: listEditVersions(v.id).map((e) => ({
+          id: e.id, number: e.number, name: e.name, note: e.note, durationSeconds: e.duration, width: e.width, height: e.height,
+          reviewLink: videoLink(ctx, v.id, `?tab=edit&v=${e.number}`),
+        })),
+        comments: listComments(v.id).map((c) => ({
+          id: c.id, on: c.target, quote: c.quote, atSeconds: c.atSeconds,
+          editVersion: c.versionId ? listEditVersions(v.id).find((e) => e.id === c.versionId)?.number ?? null : null,
+          body: c.body, reply: c.reply, resolved: !!c.resolvedAt, by: c.author,
+        })),
+      };
+    },
+  }),
+  tool({
+    name: "create_video",
+    description: "Add a video. It starts in Ideas unless you give a stage. Use source_url to credit a post it's based on.",
+    input: z.object({
+      title: z.string().min(1).max(300),
+      format: z.enum(["short", "long"]).optional().describe("short = Reels/TikTok/Shorts, long = YouTube"),
+      stage: stage.optional(),
+      script: z.string().optional(),
+      notes: z.string().optional().describe("Hook, angle, references, links"),
+      source_url: z.string().url().optional(),
+    }),
+    run: (a, ctx) => slimVideo(createVideo({ title: a.title, format: a.format, stage: a.stage, script: a.script, notes: a.notes, sourceUrl: a.source_url }), ctx),
+  }),
+  tool({
+    name: "update_video",
+    description:
+      "Change a video's title, format, script, notes or post package. A new script is saved as a numbered version automatically, so the owner can compare and roll back. Post package: { instagram: { fields: { caption } }, tiktok: { fields: { caption } }, youtube_short: { fields: { title, description } }, youtube: { fields: { title, description, tags } } }.",
+    input: z.object({
+      video_id: id,
+      title: z.string().optional(),
+      format: z.enum(["short", "long"]).optional(),
+      script: z.string().optional().describe("The whole script, plain text"),
+      notes: z.string().optional(),
+      post: z.record(z.string(), z.object({ fields: z.record(z.string(), z.string()).optional(), link: z.string().optional() })).optional(),
+    }),
+    run: (a, ctx) => slimVideo(updateVideo(a.video_id, { title: a.title, format: a.format, script: a.script, notes: a.notes, post: a.post }, "agent"), ctx),
+  }),
+  tool({
+    name: "move_video",
+    description: "Move a video to a stage, or 'next' / 'back' one stage.",
+    input: z.object({ video_id: id, to: z.union([stage, z.enum(["next", "back"])]) }),
+    run: (a, ctx) => slimVideo(moveVideo(a.video_id, a.to), ctx),
+  }),
+  tool({
+    name: "set_video_status",
+    description: "Mark a video ready to post (packaged, waiting), posted, or archived. Only mark posted when the owner says it went out.",
+    input: z.object({ video_id: id, ready: z.boolean().optional(), posted: z.boolean().optional(), archived: z.boolean().optional() }),
+    run: (a, ctx) => {
+      if (a.ready !== undefined) setReady(a.video_id, a.ready);
+      if (a.posted !== undefined) setPosted(a.video_id, a.posted);
+      if (a.archived !== undefined) setArchived(a.video_id, a.archived);
+      return slimVideo(getVideo(a.video_id), ctx);
+    },
+  }),
+  tool({
+    name: "save_script_version",
+    description: "Save the current script as a numbered version with a short note (update_video already does this for scripts you write).",
+    input: z.object({ video_id: id, note: z.string().max(500).optional() }),
+    run: (a) => saveScriptVersion(a.video_id, a.note ?? null, "agent"),
+  }),
+  tool({
+    name: "add_comment",
+    description:
+      "Comment on a video's script (quote = the exact words it's about) or on an edit version (version_number + at_seconds for a moment).",
+    input: z.object({
+      video_id: id,
+      body: z.string().min(1).max(5000),
+      quote: z.string().max(1000).optional(),
+      version_number: z.number().int().positive().optional(),
+      at_seconds: z.number().min(0).optional(),
+    }),
+    run: (a) => {
+      const version = a.version_number ? listEditVersions(a.video_id).find((e) => e.number === a.version_number) : undefined;
+      if (a.version_number && !version) throw Error(`There is no edit version ${a.version_number}.`);
+      return addComment(a.video_id, { body: a.body, quote: a.quote, versionId: version?.id, atSeconds: a.at_seconds, target: version ? "edit" : "script" }, "agent");
+    },
+  }),
+  tool({
+    name: "resolve_comment",
+    description: "Reply to a comment with what you changed, and mark it resolved (or reopen it with resolved: false).",
+    input: z.object({ comment_id: id, reply: z.string().max(5000).optional(), resolved: z.boolean().default(true) }),
+    run: (a) => updateComment(a.comment_id, { reply: a.reply, resolved: a.resolved }),
+  }),
+  tool({
+    name: "start_upload",
+    description:
+      "Upload a rendered edit (a new numbered version) or a thumbnail. Returns a URL: send the file there with an HTTP PUT (the response includes a ready curl command), then call finish_upload. Works for files of any size.",
+    input: z.object({
+      video_id: id,
+      filename: z.string().min(1).max(200),
+      kind: z.enum(["edit", "thumbnail"]).default("edit"),
+      content_type: z.string().optional().describe("Defaults from the file name: video/mp4, video/quicktime, image/jpeg, image/png"),
+    }),
+    run: async (a, ctx) => {
+      const up = await createUpload(a.video_id, a.kind, a.filename, a.content_type, ctx.baseUrl);
+      return {
+        ...up,
+        curl: `curl -f -X PUT -H "content-type: ${up.headers["content-type"]}" --upload-file "${a.filename}" "${up.url}"`,
+        next: "When the PUT succeeds, call finish_upload with this uploadId.",
+      };
+    },
+  }),
+  tool({
+    name: "finish_upload",
+    description: "Finish an upload after the PUT. For an edit this creates the next version and returns the review link to give the owner.",
+    input: z.object({
+      upload_id: z.string().min(10),
+      note: z.string().max(2000).optional().describe("What changed in this version"),
+      duration_seconds: z.number().positive().optional(),
+      width: z.number().int().positive().optional(),
+      height: z.number().int().positive().optional(),
+    }),
+    run: async (a, ctx) => {
+      const r = await finishUpload(a.upload_id, { note: a.note, duration: a.duration_seconds, width: a.width, height: a.height }, "agent");
+      if (r.kind === "thumbnail") return { thumbnail: "saved", video: slimVideo(r.video, ctx) };
+      const videoId = r.videoId;
+      await notify("agent", `Edit v${r.version.number} is ready to review`, r.version.note, `/videos/${videoId}?tab=edit&v=${r.version.number}`);
+      return { version: r.version.number, reviewLink: videoLink(ctx, videoId, `?tab=edit&v=${r.version.number}`) };
+    },
+  }),
+  tool({
+    name: "list_feed",
+    description:
+      "Posts from the creators the owner follows, with views, engagement and timesUsual (views against that creator's usual, allowing for age; 3+ is a stand-out). Use it to find ideas that are working right now.",
+    input: z.object({
+      days: z.number().int().min(0).max(365).default(14).describe("0 = all time"),
+      platform: z.enum(["all", "instagram", "tiktok", "youtube", "x"]).default("all"),
+      sort: z.enum(["latest", "views", "ratio", "engagement"]).default("ratio"),
+      query: z.string().optional(),
+      limit: z.number().int().min(1).max(100).default(20),
+    }),
+    run: (a) =>
+      feedPosts({ days: a.days, platform: a.platform, sort: a.sort, q: a.query, limit: a.limit }).map((p) => ({
+        id: p.id, platform: p.platform, url: p.url, creator: p.creator.handle, format: p.format,
+        publishedAt: p.publishedAt ? new Date(p.publishedAt).toISOString() : null, views: p.views, likes: p.likes,
+        comments: p.comments, engagement: p.engagement, timesUsual: p.ratio, caption: p.title.slice(0, 600),
+      })),
+  }),
+  tool({
+    name: "add_feed_post_to_ideas",
+    description: "Turn a feed post into a video idea that credits it as the source.",
+    input: z.object({ post_id: z.string(), title: z.string().optional(), format: z.enum(["short", "long"]).optional() }),
+    run: (a, ctx) => {
+      const p = getFeedPost(a.post_id);
+      return slimVideo(
+        createVideo({
+          title: a.title || p.title.split("\n")[0].slice(0, 100) || `Idea from @${p.handle}`,
+          format: a.format ?? (p.format === "long" ? "long" : "short"),
+          sourceUrl: p.url,
+          sourceTitle: p.title.slice(0, 1000),
+          sourceCreator: p.handle,
+        }),
+        ctx,
+      );
+    },
+  }),
+  tool({
+    name: "list_creators",
+    description: "Creators the Feed follows.",
+    input: z.object({}),
+    run: () => listCreators(),
+  }),
+  tool({
+    name: "follow_creator",
+    description: "Follow a creator in the Feed by profile link (instagram.com/..., tiktok.com/@..., youtube.com/@..., x.com/...). Their posts are read right away.",
+    input: z.object({ profile_url: z.string().min(3) }),
+    run: async (a) => {
+      const r = addCreator(a.profile_url);
+      if (!r.existed) await refreshCreator(r.id).catch(() => null);
+      return listCreators().find((c) => c.id === r.id);
+    },
+  }),
+  tool({
+    name: "unfollow_creator",
+    description: "Stop following a creator. Only when the owner asks.",
+    input: z.object({ creator_id: id }),
+    run: (a) => {
+      removeCreator(a.creator_id);
+      return { ok: true };
+    },
+  }),
+  tool({
+    name: "get_growth",
+    description: "The owner's own accounts: followers and change, views and engagement for the period, and recent posts with stand-outs (times = views against that platform's usual).",
+    input: z.object({ days: z.number().int().min(7).max(365).default(30) }),
+    run: (a) => {
+      const g = growthSummary(a.days);
+      return { ...g, accounts: g.accounts.map(// eslint-disable-next-line @typescript-eslint/no-unused-vars
+        ({ series: _s, ...rest }) => rest), total: { ...g.total, series: undefined }, posts: g.posts.slice(0, 40) };
+    },
+  }),
+  tool({
+    name: "send_notification",
+    description: "Notify the owner (bell and phone push). Use it for things they asked to hear about, not routine progress.",
+    input: z.object({ title: z.string().min(1).max(200), body: z.string().max(1000).optional(), path: z.string().startsWith("/").optional().describe("A page in the app, e.g. /videos/abc") }),
+    run: async (a) => {
+      await notify("agent", a.title, a.body, a.path);
+      return { ok: true };
+    },
+  }),
+];
+
+export function toolList() {
+  return TOOLS.map((t) => {
+    const schema = z.toJSONSchema(t.input, { io: "input" }) as Record<string, unknown>;
+    delete schema.$schema;
+    return { name: t.name, description: t.description, inputSchema: schema };
+  });
+}
+
+export async function callTool(name: string, args: unknown, ctx: ToolContext) {
+  const t = TOOLS.find((x) => x.name === name);
+  if (!t) throw Error(`Unknown tool ${name}`);
+  const parsed = t.input.parse(args ?? {});
+  return t.run(parsed, ctx);
+}

@@ -1,0 +1,476 @@
+"use client";
+import { Check, Copy, Download, KeyRound, LogOut, Plus, X } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/shell/app-shell";
+import { Segmented } from "@/components/segmented";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { act, request, useApi } from "@/lib/client";
+import { relative } from "@/lib/format";
+import { disablePush, enablePush, pushEnabledHere, pushSupport } from "@/lib/push-client";
+import type { Settings as S } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+type Data = {
+  settings: S;
+  keys: Record<"tikhub" | "youtube" | "anthropic", "env" | "saved" | null>;
+  agentToken: { hint: string; createdAt: number } | null;
+  storage: "local" | "s3";
+  jobs: { name: string; last_run_at: number | null; last_error: string | null }[];
+};
+
+export function Settings() {
+  const { data, mutate } = useApi<Data>("/api/settings");
+  if (!data) return <div className="py-20" />;
+  const s = data.settings;
+  const patch = async (p: Partial<S>) => {
+    mutate({ ...data, settings: { ...s, ...p, goals: { ...s.goals, ...p.goals }, notify: { ...s.notify, ...p.notify }, ideas: { ...s.ideas, ...p.ideas } } }, { revalidate: false });
+    await act(() => request("/api/settings", { method: "PATCH", body: p }));
+    mutate();
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title="Settings" />
+      <Group id="goals" title="Posting goal" foot="The bar at the top and your check-ins count against these. A day starts at the hour you pick, so late-night posts count for that evening.">
+        <Stepper label="Shorts a day" value={s.goals.shortsPerDay} onChange={(n) => patch({ goals: { ...s.goals, shortsPerDay: n } })} />
+        <Stepper label="Long videos a week" value={s.goals.longPerWeek} onChange={(n) => patch({ goals: { ...s.goals, longPerWeek: n } })} />
+        <Row label="Day starts at">
+          <Select value={String(s.dayStartHour)} onValueChange={(v) => patch({ dayStartHour: Number(v) })}>
+            <SelectTrigger className="w-28" aria-label="Day starts at">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Array.from({ length: 9 }, (_, h) => (
+                <SelectItem key={h} value={String(h)}>
+                  {h === 0 ? "Midnight" : `${h}:00 am`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
+        <TextRow label="Time zone" value={s.timezone} onSave={(timezone) => patch({ timezone })} list="timezones" />
+        <datalist id="timezones">
+          {(typeof Intl !== "undefined" && "supportedValuesOf" in Intl ? (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone") : []).map((z) => (
+            <option key={z} value={z} />
+          ))}
+        </datalist>
+      </Group>
+
+      <Group title="About you" foot="Used by the AI for ideas and scripts.">
+        <TextRow label="Name" value={s.creatorName} onSave={(creatorName) => patch({ creatorName })} placeholder="Optional" />
+        <TextRow label="Niche" value={s.niche} onSave={(niche) => patch({ niche })} placeholder="e.g. AI tools for small businesses" />
+      </Group>
+
+      <Group id="keys" title="Data sources" foot="Keys are stored on your server only. A key set in the environment (.env) always wins and can't be changed here.">
+        <KeyRow name="tikhub" label="TikHub" hint="Instagram, TikTok, YouTube, X. About $0.001 a check." state={data.keys.tikhub} onChange={() => mutate()} />
+        <KeyRow name="youtube" label="YouTube Data API" hint="Free. Used for YouTube when set." state={data.keys.youtube} onChange={() => mutate()} />
+        <Row label="Check Feed every">
+          <Select value={String(s.feedRefreshHours)} onValueChange={(v) => patch({ feedRefreshHours: Number(v) })}>
+            <SelectTrigger className="w-28" aria-label="Feed refresh">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[4, 6, 12, 24].map((h) => (
+                <SelectItem key={h} value={String(h)}>
+                  {h} hours
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
+        <HourRow label="Check your accounts at" value={s.growthHour} onChange={(growthHour) => patch({ growthHour })} />
+      </Group>
+
+      <Group title="AI" foot="Built-in AI uses your Anthropic key. Your own agents connect below instead, and don't need this.">
+        <KeyRow name="anthropic" label="Anthropic API key" hint="Ideas and script help." state={data.keys.anthropic} onChange={() => mutate()} />
+        <Row label="3 ideas every morning">
+          <Switch checked={s.ideas.enabled} onCheckedChange={(enabled) => patch({ ideas: { ...s.ideas, enabled } })} />
+        </Row>
+        {s.ideas.enabled && <HourRow label="Ideas arrive at" value={s.ideas.hour} onChange={(hour) => patch({ ideas: { ...s.ideas, hour } })} />}
+      </Group>
+
+      <NotificationsGroup settings={s} patch={patch} />
+      <AgentsGroup token={data.agentToken} onChange={() => mutate()} />
+      <AppearanceGroup />
+      <SecurityGroup />
+
+      <Group id="data" title="Data" foot={`Media is stored ${data.storage === "s3" ? "in your S3/R2 bucket" : "on the server's data volume"}. The backup holds the database (everything except media files).`}>
+        <Row label="Backup">
+          <Button size="sm" variant="secondary" asChild>
+            <a href="/api/backup">
+              <Download /> Download
+            </a>
+          </Button>
+        </Row>
+        {data.jobs.map((j) => (
+          <Row key={j.name} label={<span className="capitalize">{j.name}</span>}>
+            <span className={cn("max-w-[60%] truncate text-right text-[13px]", j.last_error ? "text-destructive" : "text-muted-foreground")} title={j.last_error ?? undefined}>
+              {j.last_error ?? `Ran ${relative(j.last_run_at)}`}
+            </span>
+          </Row>
+        ))}
+      </Group>
+    </div>
+  );
+}
+
+function Group({ id, title, foot, children }: { id?: string; title: string; foot?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className="mb-8 scroll-mt-20">
+      <h2 className="section-title">{title}</h2>
+      <div className="group-list">{children}</div>
+      {foot && <p className="px-4 pt-2 text-[13px] text-muted-foreground">{foot}</p>}
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="group-row justify-between">
+      <span className="text-[15px]">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function Stepper({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+  return (
+    <Row label={label}>
+      <div className="flex items-center gap-1 rounded-[10px] bg-secondary p-0.5">
+        <button className="h-8 w-10 rounded-[8px] text-[18px] hover:bg-card disabled:opacity-40" disabled={value <= 0} onClick={() => onChange(value - 1)} aria-label={`Fewer ${label}`}>
+          −
+        </button>
+        <span className="w-7 text-center text-[15px] font-semibold tabular">{value}</span>
+        <button className="h-8 w-10 rounded-[8px] text-[18px] hover:bg-card disabled:opacity-40" disabled={value >= 20} onClick={() => onChange(value + 1)} aria-label={`More ${label}`}>
+          +
+        </button>
+      </div>
+    </Row>
+  );
+}
+
+function HourRow({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+  return (
+    <Row label={label}>
+      <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
+        <SelectTrigger className="w-28" aria-label={label}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Array.from({ length: 24 }, (_, h) => (
+            <SelectItem key={h} value={String(h)}>
+              {String(h).padStart(2, "0")}:00
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Row>
+  );
+}
+
+function TextRow({ label, value, onSave, placeholder, list }: { label: string; value: string; onSave: (v: string) => void; placeholder?: string; list?: string }) {
+  const [draft, setV] = useState<string | null>(null);
+  const v = draft ?? value;
+  return (
+    <div className="group-row">
+      <span className="shrink-0 text-[15px]">{label}</span>
+      <Input
+        value={v}
+        list={list}
+        placeholder={placeholder}
+        onChange={(e) => setV(e.target.value)}
+        onBlur={() => {
+          if (v !== value) onSave(v.trim());
+          setV(null);
+        }}
+        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        className="h-9 flex-1 bg-transparent text-right"
+        aria-label={label}
+      />
+    </div>
+  );
+}
+
+function KeyRow({ name, label, hint, state, onChange }: { name: string; label: string; hint: string; state: "env" | "saved" | null; onChange: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  return (
+    <div className="group-row flex-wrap">
+      <KeyRound className="size-4 text-muted-foreground" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px]">{label}</p>
+        <p className="text-[12px] text-muted-foreground">{hint}</p>
+      </div>
+      {state === "env" ? (
+        <span className="text-[13px] text-muted-foreground">Set in .env</span>
+      ) : editing ? (
+        <form
+          className="flex w-full gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            await act(() => request("/api/settings/keys", { body: { name, value } }), "Saved");
+            setEditing(false);
+            setValue("");
+            onChange();
+          }}
+        >
+          <Input type="password" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Paste key" autoFocus autoComplete="off" className="h-9" />
+          <Button size="sm" type="submit" disabled={!value.trim()}>
+            Save
+          </Button>
+          <Button size="sm" variant="ghost" type="button" onClick={() => setEditing(false)}>
+            Cancel
+          </Button>
+        </form>
+      ) : (
+        <div className="flex items-center gap-1">
+          {state === "saved" && <Check className="size-4 text-success" />}
+          <Button size="sm" variant="ghost" className="text-primary" onClick={() => setEditing(true)}>
+            {state ? "Change" : "Add"}
+          </Button>
+          {state === "saved" && (
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={`Remove ${label}`}
+              onClick={async () => {
+                if (!confirm(`Remove the ${label} key?`)) return;
+                await act(() => request("/api/settings/keys", { body: { name, value: null } }));
+                onChange();
+              }}
+            >
+              <X />
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NotificationsGroup({ settings, patch }: { settings: S; patch: (p: Partial<S>) => Promise<void> }) {
+  const [here, setHere] = useState<boolean | null>(null);
+  const support = pushSupport();
+  useEffect(() => {
+    pushEnabledHere().then(setHere);
+  }, []);
+  const kinds: [keyof S["notify"], string][] = [
+    ["checkins", "Check-ins when behind on the goal"],
+    ["outliers", "A post in Feed takes off"],
+    ["ideas", "New ideas each morning"],
+    ["growth", "Daily follower update"],
+    ["stuck", "A video hasn't moved in a week"],
+  ];
+  const times = settings.checkins;
+  return (
+    <Group
+      id="notifications"
+      title="Notifications"
+      foot={
+        support === "needs-install"
+          ? "On iPhone, add this app to your Home Screen first (Share → Add to Home Screen), then turn notifications on from there."
+          : support === "insecure"
+            ? "Push needs HTTPS. Open the app through Tailscale HTTPS or an SSH tunnel to localhost (see the README)."
+            : "Turn on for each device. Check-ins only arrive when you're behind."
+      }
+    >
+      <Row label="On this device">
+        <Switch
+          checked={!!here}
+          disabled={support !== "ok" || here === null}
+          onCheckedChange={async (on) => {
+            const ok = await act(async () => {
+              if (on) {
+                await enablePush();
+                await request("/api/push/test", { method: "POST" });
+              } else await disablePush();
+              return true;
+            });
+            if (ok) setHere(on);
+          }}
+        />
+      </Row>
+      {kinds.map(([k, label]) => (
+        <Row key={k} label={label}>
+          <Switch checked={settings.notify[k]} onCheckedChange={(on) => patch({ notify: { ...settings.notify, [k]: on } })} />
+        </Row>
+      ))}
+      <div className="group-row flex-wrap">
+        <span className="flex-1 text-[15px]">Check-in times</span>
+        {times.map((t, i) => (
+          <span key={i} className="flex items-center gap-0.5">
+            <Input
+              type="time"
+              value={t}
+              onChange={(e) => patch({ checkins: times.map((x, j) => (j === i ? e.target.value : x)) })}
+              className="h-8 w-[104px]"
+              aria-label="Check-in time"
+            />
+            <Button size="icon-xs" variant="ghost" aria-label="Remove time" onClick={() => patch({ checkins: times.filter((_, j) => j !== i) })}>
+              <X />
+            </Button>
+          </span>
+        ))}
+        {times.length < 4 && (
+          <Button size="icon-sm" variant="ghost" aria-label="Add time" onClick={() => patch({ checkins: [...times, "18:00"] })}>
+            <Plus />
+          </Button>
+        )}
+      </div>
+    </Group>
+  );
+}
+
+function AgentsGroup({ token, onChange }: { token: Data["agentToken"]; onChange: () => void }) {
+  const [fresh, setFresh] = useState<string | null>(null);
+  // Settings only renders in the browser (after its data loads), so window is there.
+  const [origin] = useState(() => (typeof window === "undefined" ? "" : window.location.origin));
+  const url = `${origin}/api/mcp`;
+  const shown = fresh ?? "<your token>";
+  const claude = `claude mcp add --transport http content-machine ${url} --header "Authorization: Bearer ${shown}"`;
+  const json = JSON.stringify({ mcpServers: { "content-machine": { type: "http", url, headers: { Authorization: `Bearer ${shown}` } } } }, null, 2);
+  return (
+    <Group
+      id="agents"
+      title="Agents (MCP)"
+      foot="Any AI that speaks MCP can use the machine: read your Feed, write scripts, answer comments and upload new edit versions. The same token works for the REST API. The agent can reach this URL only from where you can (your tailnet or tunnel)."
+    >
+      <Row label="Access token">
+        {token ? (
+          <span className="flex items-center gap-1">
+            <span className="text-[13px] text-muted-foreground">…{token.hint}, made {relative(token.createdAt)}</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={async () => {
+                if (!confirm("Revoke the token? Connected agents stop working until you give them a new one.")) return;
+                await act(() => request("/api/settings/token", { method: "DELETE" }));
+                setFresh(null);
+                onChange();
+              }}
+            >
+              Revoke
+            </Button>
+          </span>
+        ) : null}
+        <Button
+          size="sm"
+          variant={token ? "ghost" : "default"}
+          onClick={async () => {
+            if (token && !confirm("Make a new token? The old one stops working.")) return;
+            const r = await act(() => request<{ token: string }>("/api/settings/token", { method: "POST" }));
+            if (r) setFresh(r.token);
+            onChange();
+          }}
+        >
+          {token ? "New" : "Create token"}
+        </Button>
+      </Row>
+      {fresh && (
+        <div className="space-y-1 px-4 py-3">
+          <p className="text-[13px] font-medium text-warning">Copy it now. It won&apos;t be shown again.</p>
+          <CopyField value={fresh} />
+        </div>
+      )}
+      <div className="space-y-3 px-4 py-3">
+        <div>
+          <p className="mb-1 text-[13px] font-medium">Server URL</p>
+          <CopyField value={url} />
+        </div>
+        <div>
+          <p className="mb-1 text-[13px] font-medium">Claude Code</p>
+          <CopyField value={claude} multiline />
+        </div>
+        <div>
+          <p className="mb-1 text-[13px] font-medium">Other clients (Cursor, Claude Desktop, Codex, VS Code…)</p>
+          <CopyField value={json} multiline />
+        </div>
+      </div>
+    </Group>
+  );
+}
+
+function CopyField({ value, multiline }: { value: string; multiline?: boolean }) {
+  const [done, setDone] = useState(false);
+  return (
+    <div className="relative">
+      <pre className={cn("rounded-xl bg-raised py-2.5 pr-11 pl-3 font-mono text-[12px] break-all whitespace-pre-wrap", !multiline && "truncate whitespace-nowrap")}>{value}</pre>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        className="absolute top-1 right-1"
+        aria-label="Copy"
+        onClick={async () => {
+          await navigator.clipboard.writeText(value).catch(() => toast.error("Couldn't copy"));
+          setDone(true);
+          setTimeout(() => setDone(false), 1200);
+        }}
+      >
+        {done ? <Check className="text-success" /> : <Copy />}
+      </Button>
+    </div>
+  );
+}
+
+function AppearanceGroup() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <Group title="Appearance">
+      <Row label="Theme">
+        <Segmented
+          size="sm"
+          value={(theme as "system" | "light" | "dark") ?? "system"}
+          onChange={setTheme}
+          options={[
+            { value: "system", label: "Auto" },
+            { value: "light", label: "Light" },
+            { value: "dark", label: "Dark" },
+          ]}
+        />
+      </Row>
+    </Group>
+  );
+}
+
+function SecurityGroup() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  return (
+    <Group id="security" title="Security" foot="Changing the password signs out every other device.">
+      <form
+        className="space-y-2 px-4 py-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const ok = await act(() => request("/api/settings/password", { body: { current, next } }), "Password changed");
+          if (ok) {
+            setCurrent("");
+            setNext("");
+          }
+        }}
+      >
+        <Input type="password" placeholder="Current password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+        <Input type="password" placeholder="New password (8+ characters)" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
+        <Button size="sm" type="submit" disabled={!current || next.length < 8}>
+          Change password
+        </Button>
+      </form>
+      <Row label="Sign out of this device">
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={async () => {
+            await request("/api/auth/logout", { method: "POST" }).catch(() => null);
+            window.location.href = "/login";
+          }}
+        >
+          <LogOut /> Sign out
+        </Button>
+      </Row>
+    </Group>
+  );
+}

@@ -1,3 +1,49 @@
+# Agentic Content Machine: notes for contributors and AI assistants
+
+A self-hosted, single-owner app for making videos: ideas, scripts, edits, posting goals, growth, and an MCP server for agents. It is meant to be **simple for non-power users**: fewer, clearer features beat more options. Read [README.md](README.md) for the product and [docs/workflow.md](docs/workflow.md) for how it's used.
+
+## Commands
+
+```bash
+npm run dev          # http://localhost:3000, data in ./data
+npm run check        # typecheck + lint + unit tests (tests/); run before every commit
+npm run build        # production build (standalone output, used by Docker)
+DATA_DIR=./demo-data npm run seed:demo   # made-up demo data in a fresh folder
+```
+
+## Map
+
+| Path | What |
+| --- | --- |
+| `app/(app)/` | Signed-in pages: Home, Videos, a video, Feed, Growth, Settings. Thin server components; the UI is in `components/`. |
+| `app/login/` | Sign-in, and choosing the password on first run. |
+| `app/api/` | JSON routes. Every route is wrapped in `api()` from `lib/server/api.ts` (auth, errors, JSON). |
+| `app/api/mcp/route.ts` | The MCP server (Streamable HTTP, JSON responses). Its tools are in `lib/server/tools.ts`. |
+| `lib/server/db.ts` | SQLite through `node:sqlite`, and the migrations. |
+| `lib/server/videos.ts` | Videos, stages, script versions, comments, edit versions, uploads, the pipeline numbers. |
+| `lib/server/feed.ts`, `growth.ts` | Followed creators and your own accounts; "against their usual". |
+| `lib/server/tikhub.ts`, `youtube.ts` | Data sources. Parse defensively; unknown stays `null`. |
+| `lib/server/posting.ts` | The posting goal, streak and week. |
+| `lib/server/jobs.ts` | Background work, ticking every minute in the server process. |
+| `lib/server/notify.ts` | Bell and web push. |
+| `lib/server/ai.ts` | Optional built-in AI (Anthropic SDK). |
+| `lib/server/storage.ts` | Media on disk or in an S3-compatible bucket. |
+| `lib/types.ts`, `lib/time.ts`, `lib/format.ts` | Shared types, time-zone days, display helpers. |
+| `components/ui/` | shadcn/ui components, restyled to look like Apple's system apps. |
+| `templates/editing-folder/AGENTS.md` | Starter instructions for an agent editing on the owner's computer. |
+
+## Rules
+
+- **Simple first.** Before adding a feature, ask whether a non-power user needs it. Prefer a sensible default over a setting.
+- **Never post to social media.** Posting and scheduling are by hand on purpose.
+- **One owner.** No sign-ups or teams. Agents use the bearer token from Settings; owner-only actions call `ownerOnly(who)`.
+- **Database:** add a new entry to `MIGRATIONS` in `lib/server/db.ts` for schema changes; never edit one that has shipped.
+- **Agent tools:** a new capability that an agent should have goes in `lib/server/tools.ts` with a clear description, and in the table in `docs/agents.md`. Script and edit changes by agents must stay versioned.
+- **Measured numbers only.** What a source doesn't give stays `null` and shows as a dash; never estimate silently.
+- **Secrets:** never commit keys, tokens, personal data or real account names. Use `.env` (ignored) and made-up examples.
+- **Design:** Apple-like and calm. Use the tokens in `app/globals.css` (one blue accent, system font, grouped lists, `panel`, `group-list`), sentence case, no uppercase labels, an icon and a word on main buttons, 44px touch targets, no horizontal scroll at 375px, light and dark both checked.
+- **Client code** reads data with `useApi` and changes it with `request`/`act` from `lib/client.ts`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

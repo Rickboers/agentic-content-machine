@@ -1,36 +1,119 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Agentic Content Machine
 
-## Getting Started
+A self-hosted home for making short and long videos, built for one creator and the AI agents that help them.
 
-First, run the development server:
+Find ideas in what's already working, write and improve scripts with comments and versions, review every cut of your edit moment by moment, package each post, and keep yourself honest with a posting goal that's always on screen. Any AI agent that speaks MCP (Claude, ChatGPT, Cursor, Codex, Gemini and others) can do the work alongside you.
+
+![Home](docs/screenshots/home.png)
+
+## What's inside
+
+| | |
+| --- | --- |
+| **Home** | Today's goal as rings, your week, what's closest to going out, new ideas, followers, and the posts taking off in your niche. First-run setup lives here too. |
+| **Videos** | One board from Ideas → Script → Film → Edit → Post. Each video has a **Script** (versions and line comments), an **Edit** (every render as a numbered version, with comments pinned to moments in the video) and a **Post** (captions, titles and a thumbnail for each platform, with copy buttons). |
+| **Feed** | Follow the creators you learn from on Instagram, TikTok, YouTube and X. Every post shows how it did against that creator's usual, so real outliers stand out. One tap turns a post into an idea. |
+| **Growth** | Your own accounts, checked daily: followers, views, engagement rate, and every post with its numbers. |
+| **Accountability** | A status bar on every screen (shorts today, long videos this week), a streak, check-in notifications when you're behind, and push notifications on your phone. |
+| **Agents** | A built-in MCP server and REST API, plus optional built-in AI (three ideas every morning, script drafts that work through your comments). |
+
+**It doesn't post for you.** You post by hand from the Post tab, which has everything ready to copy and download. Automatic posting and scheduling aren't built; they're a possible future addition.
+
+| Videos | A video's edit, with moment comments |
+| --- | --- |
+| ![Videos](docs/screenshots/videos.png) | ![Edit review](docs/screenshots/edit.png) |
+| **Feed** | **Growth** |
+| ![Feed](docs/screenshots/feed.png) | ![Growth](docs/screenshots/growth.png) |
+
+On your phone it's an app: add it to your Home Screen for a tab bar, dark mode and push notifications.
+
+<img src="docs/screenshots/phone-home.png" alt="Home on a phone, in dark mode" width="300">
+
+## Quick start (Docker)
+
+You need Docker with Compose v2.24 or newer.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/<owner>/agentic-content-machine.git
+cd agentic-content-machine
+cp .env.example .env        # optional: add keys now, or later in Settings
+docker compose up -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>, choose your password, and follow **Get set up** on Home. Everything is stored in `./data` (one SQLite database plus your media files).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The app only listens on `127.0.0.1`. To use it from your phone, reach it privately (next section). Don't open the port to the internet.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Keep it private
 
-## Learn More
+This is a single-person app holding your drafts and keys, so it should only be reachable by you. Pick one:
 
-To learn more about Next.js, take a look at the following resources:
+- **Tailscale (recommended).** Your server and phone join your private network and you get a real HTTPS address, which push notifications need. Either run `tailscale serve --bg 3000` on the host, or use the sidecar: `TS_AUTHKEY=tskey-auth-... docker compose -f docker-compose.yml -f docker-compose.tailscale.yml up -d`.
+- **SSH tunnel.** `ssh -N -L 3000:localhost:3000 you@your-server`, then open <http://localhost:3000> on your computer. Nothing to install; works well for a laptop.
+- **Cloudflare Tunnel with Cloudflare Access**, or your own **WireGuard/VPN**, if you already use them.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Step-by-step instructions, phone setup and push notification notes: [docs/private-access.md](docs/private-access.md).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Credentials
 
-## Deploy on Vercel
+Nothing is required to start: the board, scripts, edits, comments, packaging and goals all work with no keys. Keys unlock the parts that read the outside world.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Key | What it unlocks | Cost | Where |
+| --- | --- | --- | --- |
+| `TIKHUB_API_KEY` | Feed and Growth for Instagram, TikTok, YouTube and X (public numbers, no logins) | Pay as you go, about $0.001 per check; following 20 creators, checked twice a day, is roughly $1 to $4 a month | [tikhub.io](https://tikhub.io) |
+| `YOUTUBE_API_KEY` | YouTube in Feed and Growth, with likes and comments; used instead of TikHub for YouTube when set | Free (daily quota) | [Google Cloud console](https://console.cloud.google.com/apis/library/youtube.googleapis.com): enable YouTube Data API v3, create an API key |
+| `ANTHROPIC_API_KEY` | Built-in AI: three ideas every morning, script drafts and revisions | Pay per use, a few cents a day | [console.anthropic.com](https://console.anthropic.com) |
+| `S3_*` (four values) | Keep media in an S3-compatible bucket (Cloudflare R2, B2, S3, MinIO) instead of on disk | Your bucket's price | Your provider |
+| `TS_AUTHKEY` | Only for the Tailscale sidecar | Free for personal use | [Tailscale admin](https://login.tailscale.com/admin/settings/keys) |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+API keys can go in `.env` or be pasted in **Settings**; a value in `.env` always wins. Your own AI agents don't need any of these: they connect with an agent token you make in **Settings → Agents**. Push notification keys are generated on first start. See [.env.example](.env.example) for every option.
+
+## Connect your AI agent
+
+Make a token in **Settings → Agents**, then add the server to your client. For Claude Code:
+
+```bash
+claude mcp add --transport http content-machine https://<your-address>/api/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+Configs for Cursor, Codex, VS Code, Gemini CLI and Claude Desktop, the full tool list and the REST API: [docs/agents.md](docs/agents.md).
+
+To have an agent edit on your computer and upload each render for review, drop [templates/editing-folder/AGENTS.md](templates/editing-folder/AGENTS.md) into your editing folder.
+
+## How to use it
+
+The whole loop, from an idea you spotted to a posted video, is in **[docs/workflow.md](docs/workflow.md)**:
+
+1. Get ideas from content that's already working (Feed, or three AI ideas a day).
+2. Write a script based on them, yourself or with AI.
+3. Improve the script with comments and versions.
+4. Record yourself, or generate the video.
+5. Edit on your own computer; your agent uploads each version; you comment on moments and it makes the next one.
+6. Package and post by hand, then watch how it does in Growth.
+
+## Development
+
+```bash
+npm install
+npm run dev                         # http://localhost:3000
+npm run check                       # typecheck, lint and unit tests
+npm run build
+```
+
+Node 22.13 or newer (the database uses Node's built-in `node:sqlite`). To try the app without keys, start it once, then load made-up demo data into a fresh data folder:
+
+```bash
+DATA_DIR=./demo-data npm run dev     # create a password, then stop it
+DATA_DIR=./demo-data npm run seed:demo
+```
+
+How the code is organized, and the rules for changing it (for people and AI assistants): [AGENTS.md](AGENTS.md). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+
+## Built with
+
+Next.js 16, React 19, Tailwind CSS 4 and shadcn/ui, SQLite through `node:sqlite`, and the Model Context Protocol. Data sources: TikHub and the YouTube Data API. AI: the Anthropic API.
+
+## License
+
+[MIT](LICENSE)

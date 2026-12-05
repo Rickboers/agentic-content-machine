@@ -1,0 +1,17 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { COOKIE, allowAttempt, cookieOptions, createSession, hasOwner, setPassword } from "@/lib/server/auth";
+import { api, bad, body } from "@/lib/server/api";
+
+// First run only: choose the owner password. After that this does nothing.
+export const POST = api(async (req: NextRequest) => {
+  if (hasOwner()) return NextResponse.json({ error: "Already set up. Sign in instead." }, { status: 409 });
+  if (!allowAttempt(req.headers.get("x-forwarded-for") ?? "local")) return NextResponse.json({ error: "Too many tries. Wait a few minutes." }, { status: 429 });
+  const { password, setupCode } = await body<{ password?: string; setupCode?: string }>(req);
+  const required = process.env.SETUP_CODE?.trim();
+  if (required && setupCode?.trim() !== required) throw bad("The setup code doesn't match SETUP_CODE.");
+  if (!password || password.length < 8) throw bad("Use at least 8 characters.");
+  setPassword(password);
+  const res = NextResponse.json({ ok: true });
+  res.cookies.set(COOKIE, createSession(req.headers.get("user-agent")), cookieOptions(req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https"));
+  return res;
+}, { public: true });
