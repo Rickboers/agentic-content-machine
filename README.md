@@ -138,7 +138,7 @@ npm run check                       # typecheck, lint and unit tests
 npm run build
 ```
 
-Node 22.13 or newer (the database uses Node's built-in `node:sqlite`). To try the app without keys, start it once, then load made-up demo data into a fresh data folder:
+Node 22.13 or newer (the database uses Node's built-in `node:sqlite`). Settings → Updates says when a new version is out; installs started with `npm start` update with one button, Docker ones with `git pull && docker compose up -d --build`. To try the app without keys, start it once, then load made-up demo data into a fresh data folder:
 
 ```bash
 DATA_DIR=./demo-data npm run dev     # create a password, then stop it

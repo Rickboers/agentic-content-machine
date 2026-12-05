@@ -20,6 +20,7 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
     DATA_DIR=/data \
+    ACM_RUNTIME=docker \
     NODE_OPTIONS=--disable-warning=ExperimentalWarning
 RUN mkdir -p /data && chown node:node /data
 COPY --from=build --chown=node:node /app/.next/standalone ./

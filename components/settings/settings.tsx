@@ -130,6 +130,7 @@ export function Settings() {
 
       <NotificationsGroup settings={s} patch={patch} />
       <AgentsGroup tokens={data.agentTokens} onChange={() => mutate()} />
+      <UpdatesGroup />
       <AppearanceGroup />
       <SecurityGroup passwordless={data.passwordless} onChange={() => mutate()} />
 
@@ -548,6 +549,82 @@ function CopyField({ value, multiline }: { value: string; multiline?: boolean })
         {done ? <Check className="text-success" /> : <Copy />}
       </Button>
     </div>
+  );
+}
+
+type UpdateStatus = { current: string; latest: string | null; available: boolean; mode: "git" | "docker" | "manual"; checkedAt: number | null; error?: string };
+
+function UpdatesGroup() {
+  const { data, mutate } = useApi<UpdateStatus>("/api/update");
+  const [checking, setChecking] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  if (!data) return null;
+  const command =
+    data.mode === "docker" ? "git pull && docker compose up -d --build" : "git pull && npm install && npm run build   # then restart: npm start";
+  return (
+    <Group
+      id="updates"
+      title="Updates"
+      foot={
+        data.error
+          ? data.error
+          : data.mode === "git"
+            ? "Updating pulls the new version, builds it and restarts the app by itself (a few minutes). Your data stays."
+            : "Run the command in the app's folder. Your data stays."
+      }
+    >
+      <Row label="Version">
+        <span className="flex items-center gap-2">
+          <span className="text-[14px] tabular text-muted-foreground">{data.current}</span>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={checking}
+            onClick={async () => {
+              setChecking(true);
+              await mutate(request<UpdateStatus>("/api/update?check=1"), { revalidate: false });
+              setChecking(false);
+            }}
+          >
+            {checking ? "Checking…" : "Check for updates"}
+          </Button>
+        </span>
+      </Row>
+      {data.latest && !data.available && !data.error && (
+        <Row label="Up to date">
+          <Check className="size-4 text-success" />
+        </Row>
+      )}
+      {data.available && (
+        <div className="space-y-2 px-4 py-3">
+          <p className="text-[15px] font-medium">Version {data.latest} is available</p>
+          {data.mode === "git" ? (
+            <Button
+              size="sm"
+              disabled={updating}
+              onClick={async () => {
+                if (!confirm(`Update to ${data.latest}? The app restarts when it's done (a few minutes).`)) return;
+                setUpdating(true);
+                const ok = await act(() => request("/api/update", { method: "POST" }));
+                if (!ok) return setUpdating(false);
+                // Wait for the new version to come back up, then reload.
+                const wait = async () => {
+                  await new Promise((r) => setTimeout(r, 4000));
+                  const s = await fetch("/api/update").then((r) => (r.ok ? (r.json() as Promise<UpdateStatus>) : null)).catch(() => null);
+                  if (s && s.current !== data.current) return window.location.reload();
+                  void wait();
+                };
+                void wait();
+              }}
+            >
+              {updating ? "Updating… the app will come back by itself" : `Update to ${data.latest}`}
+            </Button>
+          ) : (
+            <CopyField value={command} />
+          )}
+        </div>
+      )}
+    </Group>
   );
 }
 

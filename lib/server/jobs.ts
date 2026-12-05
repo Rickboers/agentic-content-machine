@@ -44,6 +44,7 @@ export async function tick(now = Date.now()) {
     await step("checkins", () => checkinJob(now));
     await step("stuck", () => stuckJob(now));
     await step("cleanup", () => cleanupJob(now));
+    await step("update", () => updateJob(now));
   } finally {
     g.__acmTicking = false;
   }
@@ -169,6 +170,20 @@ async function cleanupJob(now: number) {
     if (p.thumb_key) await deleteFile(p.thumb_key);
     run("DELETE FROM posts WHERE id = ?", p.id);
   }
+}
+
+async function updateJob(now: number) {
+  const day = calendarDay(now, "UTC");
+  if (lastKey("update") === day) return;
+  mark("update", day);
+  const { checkForUpdate } = await import("./update");
+  const s = await checkForUpdate(true);
+  if (!s.available || !s.latest) return;
+  const { internal } = await import("./settings");
+  if (internal.get<string>("update.notified") === s.latest) return;
+  internal.set("update.notified", s.latest);
+  const { notify } = await import("./notify");
+  await notify("system", `Content Machine ${s.latest} is out`, `You have ${s.current}. Update in Settings.`, "/settings#updates");
 }
 
 export function jobStatus() {

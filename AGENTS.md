@@ -45,6 +45,7 @@ DATA_DIR=./demo-data npm run seed:demo   # made-up demo data in a fresh folder
 - **Measured numbers only.** What a source doesn't give stays `null` and shows as a dash; never estimate silently.
 - **Secrets:** never commit keys, tokens, personal data or real account names. Use `.env` (ignored) and made-up examples.
 - **Design:** Apple-like and calm. Use the tokens in `app/globals.css` (one blue accent, system font, grouped lists, `panel`, `group-list`), sentence case, no uppercase labels, an icon and a word on main buttons, 44px touch targets, no horizontal scroll at 375px, light and dark both checked.
+- **Releases:** bump `version` in `package.json` and add a line to `CHANGELOG.md`; installs compare it with `main` to offer updates (Settings → Updates).
 - **Client code** reads data with `useApi` and changes it with `request`/`act` from `lib/client.ts`.
 - **Speed:** pages and layouts stay static: never read the database, cookies or `searchParams` in them (that makes every navigation wait on the server); read query values with `useQueryParam` and update the address with `history.replaceState`. Data comes from the API through `useApi`, which keeps answers on the device; anything you type into (a script, captions) must never be seeded from a saved copy. Show changes optimistically, then confirm.
 
