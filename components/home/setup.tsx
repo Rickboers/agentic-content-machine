@@ -18,10 +18,10 @@ type Step = keyof SetupState;
 
 const STEPS: { id: Step; title: string; text: string; icon: typeof Target; color: string; optional?: boolean }[] = [
   { id: "goal", title: "Set your posting goal", text: "How many shorts a day and long videos a week.", icon: Target, color: "#ff2d55" },
-  { id: "data", title: "Add your TikHub key", text: "The one key Feed and Growth need.", icon: KeyRound, color: "#ff9500" },
-  { id: "accounts", title: "Add your accounts", text: "Track your followers and every post.", icon: TrendingUp, color: "#34c759" },
-  { id: "creators", title: "Follow creators", text: "See what's working for people you learn from.", icon: Users, color: "#af52de" },
-  { id: "notifications", title: "Turn on notifications", text: "Check-ins and stand-out posts on your phone.", icon: Bell, color: "#007aff" },
+  { id: "data", title: "Add your TikHub key", text: "Only for Feed and Growth.", icon: KeyRound, color: "#ff9500", optional: true },
+  { id: "accounts", title: "Add your accounts", text: "Your followers and every post (uses TikHub).", icon: TrendingUp, color: "#34c759", optional: true },
+  { id: "creators", title: "Follow creators", text: "What's working for people you learn from (uses TikHub).", icon: Users, color: "#af52de", optional: true },
+  { id: "notifications", title: "Turn on notifications", text: "Check-ins and stand-out posts on your phone.", icon: Bell, color: "#007aff", optional: true },
   { id: "ai", title: "Connect your AI agent", text: "Claude, ChatGPT, Cursor… for ideas, scripts and edits.", icon: Bot, color: "#5856d6", optional: true },
 ];
 

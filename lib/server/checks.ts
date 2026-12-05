@@ -16,7 +16,7 @@ async function storage(): Promise<Check> {
       name: "Storage",
       ok: null,
       detail: "Edits are kept on this machine's disk.",
-      fix: "Recommended for editing: a Cloudflare R2 bucket (see SETUP.md), so big edit files and agent uploads don't fill the disk.",
+      fix: "Fine on your own computer. On a server with little disk, a Cloudflare R2 bucket keeps big edit files off it (SETUP.md).",
     };
   try {
     await testS3(c);
@@ -39,11 +39,10 @@ export async function runChecks() {
     agentToken: !!agentTokenInfo(),
     next: [
       !steps.goal && "Set the posting goal (update_settings, or Home → Get set up).",
-      !steps.data && `Save a ${activeProvider().name} key (save_data_key).`,
+      !steps.data && `Optional, for Feed and Growth: save a ${activeProvider().name} key (save_data_key).`,
       !steps.accounts && "Add the owner's own accounts for Growth (set_own_account).",
       !steps.creators && "Follow 5 to 20 creators in the owner's niche (follow_creator).",
       !steps.notifications && "The owner turns on notifications on their phone (Settings → Notifications; on iPhone after Add to Home Screen).",
-      s.ok === null && "Optional, recommended for editing: set up a Cloudflare R2 bucket (SETUP.md).",
     ].filter(Boolean) as string[],
   };
 }

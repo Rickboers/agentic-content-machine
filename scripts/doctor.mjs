@@ -46,7 +46,7 @@ else {
 }
 
 const s3 = ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"];
-if (!s3.some(set)) line(null, "Storage", "disk (an R2 bucket is recommended for editing; it can also be set in Settings → Storage)");
+if (!s3.some(set)) line(null, "Storage", "this machine's disk (fine locally; an R2 bucket is optional for servers with little disk)");
 else if (!s3.every(set)) line(false, "Storage", `only some S3_* values are set (missing ${s3.filter((k) => !set(k)).join(", ")})`, "Fill in all four, or none.");
 else {
   try {

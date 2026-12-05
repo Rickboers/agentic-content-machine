@@ -239,7 +239,7 @@ function StorageGroup() {
     <Group
       id="storage"
       title="Storage"
-      foot="Recommended for editing: a Cloudflare R2 bucket. Big edit files stay off this machine's disk, and agents upload renders straight to it. R2 has a free tier and no download fees. Files saved before keep working."
+      foot="Edit versions are saved on this machine and play right here; agents upload to it too. A Cloudflare R2 bucket is optional, worth it on a server with little disk (free tier, no download fees). Files saved before keep working."
     >
       <Row label={data?.source ? `Bucket "${data.bucket}"` : "This machine's disk"}>
         {data?.source === "env" ? (

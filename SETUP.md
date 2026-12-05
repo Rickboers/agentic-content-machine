@@ -15,8 +15,8 @@ This file is written so an AI agent can set the Content Machine up for its owner
 | | Needed? | Cost |
 | --- | --- | --- |
 | The app (Docker or Node) | Yes | Free |
-| TikHub key (Feed and Growth) | Yes | Pay as you go, about $1 to $4 a month for typical use |
-| Cloudflare R2 bucket (edit files) | Recommended for editing | Free tier, then a few cents per GB a month; no download fees |
+| TikHub key (Feed and Growth) | Optional; only for Feed and Growth | Pay as you go, about $1 to $4 a month for typical use |
+| Cloudflare R2 bucket (edit files) | Optional; only on a server with little disk. On their own computer, skip it | Free tier, then a few cents per GB a month; no download fees |
 | Tailscale (phone access, push) | Recommended | Free for personal use |
 
 ## 1. Choose where it runs
@@ -60,7 +60,7 @@ The owner opens `http://localhost:3000` (or the server's private address) and pi
 
 To keep going over MCP, the owner makes an agent token in **Settings → Agents** (the token is shown once) and connects your client: see [docs/agents.md](docs/agents.md). From then on you can use the MCP tools named below.
 
-## 4. TikHub (needed for Feed and Growth)
+## 4. TikHub (optional: for Feed and Growth)
 
 If the owner already has another social data API, use it instead: follow [docs/providers.md](docs/providers.md) to add it, then save its key the same way.
 
@@ -87,9 +87,9 @@ For the phone, push notifications and a server: Tailscale.
 
 Other options (SSH tunnel, Cloudflare Tunnel with Access, WireGuard): [docs/private-access.md](docs/private-access.md).
 
-## 6. Cloudflare R2 for edit files (recommended for editing)
+## 6. Cloudflare R2 for edit files (optional)
 
-Each edit version is a large video file. A bucket keeps them off the machine's disk, and agents on the owner's computer upload renders straight to it.
+Skip this when the app runs on the owner's own computer: edit versions are then saved on its disk, play in the editor, and agents upload to it the same way. A bucket is worth it on a server with little disk, since each edit version is a large video file.
 
 1. The owner signs in at <https://dash.cloudflare.com> (a free account works; R2 asks for a payment method even on the free tier).
 2. **R2 Object Storage → Create bucket.** Name it, for example, `content-machine`. Leave it private (no public access).
@@ -128,10 +128,10 @@ If the owner edits with an agent on their computer, copy [templates/editing-fold
 ## Done when
 
 - [ ] `/api/health` answers, and the owner can sign in from their phone.
-- [ ] TikHub works with a balance; Feed shows posts.
-- [ ] Their own accounts show followers in Growth.
+- [ ] (If using TikHub) it works with a balance; Feed shows posts.
+- [ ] (If using TikHub) their own accounts show followers in Growth.
 - [ ] The goal bar shows their goal.
-- [ ] (Recommended) R2 works; a test upload on a video's Edit tab plays back.
+- [ ] A test upload on a video's Edit tab plays back (on disk, or in R2 if set up).
 - [ ] (Recommended) Notifications are on for their phone.
 - [ ] Their agent is connected over MCP, if they use one.
 

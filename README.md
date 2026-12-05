@@ -83,14 +83,14 @@ Step-by-step instructions, phone setup and push notification notes: [docs/privat
 
 ## Credentials
 
-Nothing is required to start: the board, scripts, edits, comments, packaging and goals all work with no keys.
+**Everything is optional.** With no keys at all, the board, scripts, edits (stored and played locally), comments, packaging, goals and agents all work.
 
-**There's one key: TikHub.** It reads Feed and Growth on all four platforms. Already pay for another social data API? Add it as a provider instead ([docs/providers.md](docs/providers.md); an AI agent can write it). There's no AI key either: AI comes from your own agent over MCP. Want it working 24/7, like ideas every morning? Schedule it ([docs/always-on-agent.md](docs/always-on-agent.md)); optional.
+**TikHub is the one key, and only for Feed and Growth.** It reads all four platforms. Already pay for another social data API? Add it as a provider instead ([docs/providers.md](docs/providers.md); an AI agent can write it). There's no AI key either: AI comes from your own agent over MCP. Want it working 24/7, like ideas every morning? Schedule it ([docs/always-on-agent.md](docs/always-on-agent.md)); optional.
 
 | Key | Needed? | What it adds | Cost | Where |
 | --- | --- | --- | --- | --- |
 | `TIKHUB_API_KEY` | **Yes, for Feed and Growth** | Public posts, numbers and followers on Instagram, TikTok, YouTube and X. No logins to your accounts. | Pay as you go, about $0.001 per check; following 20 creators, checked twice a day, is roughly $1 to $4 a month | [tikhub.io](https://tikhub.io) |
-| `S3_*` (four values) | Recommended for editing | Keep edit versions and pictures in a Cloudflare R2 bucket (or B2, S3, MinIO) instead of on disk; agents upload renders straight to it. Can also be set in Settings → Storage. | R2: free tier, no download fees | [Cloudflare R2](https://dash.cloudflare.com) (steps in [SETUP.md](SETUP.md#6-cloudflare-r2-for-edit-files-recommended-for-editing)) |
+| `S3_*` (four values) | Optional; only worth it on a server with little disk | Keep edit versions and pictures in a Cloudflare R2 bucket (or B2, S3, MinIO) instead of on disk. Running it on your own computer? Not needed: edits are stored locally, play in the editor, and agents upload there too. Can also be set in Settings → Storage. | R2: free tier, no download fees | [Cloudflare R2](https://dash.cloudflare.com) (steps in [SETUP.md](SETUP.md#6-cloudflare-r2-for-edit-files-recommended-for-editing)) |
 | `TS_AUTHKEY` | Only for the Tailscale sidecar | | Free for personal use | [Tailscale admin](https://login.tailscale.com/admin/settings/keys) |
 
 Keys and the bucket can go in `.env` or be saved in **Settings** (or by your agent over MCP); a value in `.env` always wins. Check them all with **Settings → Connections** or `npm run doctor`. Your own AI agents don't need any of these: they connect with an agent token you make in **Settings → Agents**. Push notification keys are generated on first start. See [.env.example](.env.example) for every option.
