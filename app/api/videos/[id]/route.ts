@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { api, body, ownerOnly } from "@/lib/server/api";
 import { deleteVideo, reorder, updateVideo, videoDetail } from "@/lib/server/videos";
+import { hasAi } from "@/lib/server/ai";
 
-export const GET = api<{ id: string }>((_req, { params }) => videoDetail(params.id));
+export const GET = api<{ id: string }>((_req, { params }) => ({ ...videoDetail(params.id), hasAi: hasAi() }));
 
 const Patch = z.object({
   title: z.string().max(300).optional(),

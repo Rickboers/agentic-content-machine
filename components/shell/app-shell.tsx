@@ -3,7 +3,7 @@ import { BarChart3, Clapperboard, Home, Settings, Sparkles } from "lucide-react"
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useApi } from "@/lib/client";
+import { useApi, usePrefetch } from "@/lib/client";
 import type { PostingStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Bell } from "./bell";
@@ -22,6 +22,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { data, mutate } = useApi<{ posting: PostingStatus; unread: number }>("/api/status", { refreshInterval: 60_000 });
   const [scrolled, setScrolled] = useState(false);
+  // The tapped item lights up at once, before the page has changed.
+  const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
+  const shownPath = tapped && tapped.from === path ? tapped.href : path;
   const current = NAV.find((n) => active(path, n.href));
 
   useEffect(() => {
@@ -33,6 +36,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => null);
+  }, []);
+
+  // Once the first page is up, quietly load every section so switching is instant.
+  const prefetch = usePrefetch();
+  useEffect(() => {
+    const run = () => ["/api/overview", "/api/videos", "/api/feed?days=30&platform=all&sort=latest&q=", "/api/growth?days=30", "/api/settings"].forEach(prefetch);
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 800));
+    const id = idle(run);
+    return () => (window.cancelIdleCallback ?? clearTimeout)(id as number);
+    // Once per visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -52,10 +66,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <nav className="flex flex-1 flex-col gap-0.5">
           {NAV.slice(0, 4).map((n) => (
-            <NavRow key={n.href} item={n} on={active(path, n.href)} />
+            <NavRow key={n.href} item={n} on={active(shownPath, n.href)} onTap={() => setTapped({ href: n.href, from: path })} />
           ))}
           <div className="flex-1" />
-          <NavRow item={NAV[4]} on={active(path, NAV[4].href)} />
+          <NavRow item={NAV[4]} on={active(shownPath, NAV[4].href)} onTap={() => setTapped({ href: NAV[4].href, from: path })} />
         </nav>
       </aside>
 
@@ -84,13 +98,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
         {NAV.map((n) => {
-          const on = active(path, n.href);
+          const on = active(shownPath, n.href);
           return (
             <Link
               key={n.href}
               href={n.href}
-              onClick={() => on && window.scrollTo({ top: 0, behavior: "smooth" })}
-              className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10px] font-medium", on ? "text-primary" : "text-muted-foreground")}
+              onClick={() => (active(path, n.href) ? window.scrollTo({ top: 0, behavior: "smooth" }) : setTapped({ href: n.href, from: path }))}
+              className={cn(
+                "flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[22px] text-[10px] font-medium transition-transform active:scale-90",
+                on ? "text-primary" : "text-muted-foreground",
+              )}
             >
               <n.icon className="size-[22px]" strokeWidth={on ? 2.3 : 1.8} />
               {n.name}
@@ -102,11 +119,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function NavRow({ item, on }: { item: (typeof NAV)[number]; on: boolean }) {
+function NavRow({ item, on, onTap }: { item: (typeof NAV)[number]; on: boolean; onTap: () => void }) {
   return (
     <Link
       href={item.href}
-      className={cn("flex h-9 items-center gap-2.5 rounded-lg px-2 text-[14px] font-medium transition-colors", on ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60")}
+      onClick={onTap}
+      className={cn("flex h-9 items-center gap-2.5 rounded-lg px-2 text-[14px] font-medium transition-colors active:bg-sidebar-accent", on ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60")}
     >
       <span className="flex size-6 items-center justify-center rounded-[7px] text-white" style={{ background: item.color }}>
         <item.icon className="size-[15px]" strokeWidth={2.2} />

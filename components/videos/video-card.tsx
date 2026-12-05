@@ -1,29 +1,33 @@
 "use client";
 import { ArchiveRestore, ArrowLeft, ArrowRight, Check, CircleCheck, Clock, MessageSquare, MoreHorizontal, Package, Sparkles, Trash2, Archive, Film } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { age } from "@/lib/format";
 import { STAGES, type Video } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { useNow } from "@/lib/use-now";
+import { usePrefetch } from "@/lib/client";
 
 export type CardAction = "next" | "back" | "ready" | "unready" | "posted" | "unposted" | "archive" | "restore" | "delete";
 
 export function VideoCard({
   video,
+  now,
   onAction,
   draggable,
   onDragStart,
   dimmed,
 }: {
   video: Video;
+  now: number;
   onAction: (a: CardAction) => void;
   draggable?: boolean;
   onDragStart?: (e: React.DragEvent) => void;
   dimmed?: boolean;
 }) {
-  const now = useNow();
+  const prefetch = usePrefetch();
+  const [menu, setMenu] = useState<null | "ready" | "open">(null);
   const stuck = !video.postedAt && !video.readyAt && video.stage !== "idea" && now - video.stageChangedAt > 7 * 864e5;
   const last = video.stage === "post";
   return (
@@ -35,7 +39,15 @@ export function VideoCard({
         dimmed && "opacity-40",
       )}
     >
-      <Link href={`/videos/${video.id}`} draggable={false} className="absolute inset-0 rounded-[14px]" aria-label={video.title} />
+      <Link
+        href={`/videos/${video.id}`}
+        draggable={false}
+        prefetch={false}
+        className="absolute inset-0 rounded-[14px]"
+        aria-label={video.title}
+        onPointerEnter={() => prefetch(`/api/videos/${video.id}`)}
+        onTouchStart={() => prefetch(`/api/videos/${video.id}`)}
+      />
       <div className="pointer-events-none relative flex items-start gap-2">
         <p className="line-clamp-3 flex-1 text-[14px] leading-snug font-medium">{video.title}</p>
       </div>
@@ -48,16 +60,16 @@ export function VideoCard({
         )}
         {video.postedAt ? (
           <span className="flex items-center gap-1 text-success">
-            <CircleCheck className="size-3.5" /> Posted {age(video.postedAt)} ago
+            <CircleCheck className="size-3.5" /> Posted {age(video.postedAt, now)} ago
           </span>
         ) : video.readyAt ? (
           <span className="flex items-center gap-1">
-            <Package className="size-3.5" /> Ready {age(video.readyAt)}
+            <Package className="size-3.5" /> Ready {age(video.readyAt, now)}
           </span>
         ) : (
           <span className={cn("flex items-center gap-1 tabular", stuck && "text-warning")} title={video.stage === "idea" ? "Since added" : "In this stage"}>
             <Clock className="size-3" />
-            {age(video.stage === "idea" ? video.createdAt : video.stageChangedAt)}
+            {age(video.stage === "idea" ? video.createdAt : video.stageChangedAt, now)}
           </span>
         )}
         {video.versions > 0 && (
@@ -83,7 +95,13 @@ export function VideoCard({
             <Check />
           </Button>
         )}
-        <DropdownMenu>
+        {/* The menu is only built when it's first reached for, so long boards draw fast. */}
+        {!menu ? (
+          <Button size="icon-xs" variant="secondary" aria-label="More" onPointerEnter={() => setMenu("ready")} onFocus={() => setMenu("ready")} onClick={() => setMenu("open")}>
+            <MoreHorizontal />
+          </Button>
+        ) : (
+        <DropdownMenu defaultOpen={menu === "open"}>
           <DropdownMenuTrigger asChild>
             <Button size="icon-xs" variant="secondary" aria-label="More">
               <MoreHorizontal />
@@ -122,6 +140,7 @@ export function VideoCard({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
 "use client";
 import { Archive, ChevronDown, Plus, Search, Sparkles, X } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/shell/app-shell";
@@ -11,25 +10,34 @@ import { Input } from "@/components/ui/input";
 import { act, request, useApi } from "@/lib/client";
 import { STAGES, type Stage, type Video } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { timestamp } from "@/lib/use-now";
+import { timestamp, useNow } from "@/lib/use-now";
+import { useMedia } from "@/lib/use-media";
+import { useQueryParam } from "@/lib/use-query";
 import { NewVideoDialog } from "./new-video-dialog";
 import { VideoCard, type CardAction } from "./video-card";
 
 type Pipeline = { stages: { stage: Stage; count: number; waitingDays: number; stuck: number }[]; bottleneck: Stage | null; inProgress: number; ready: number; stuck: number };
 
 export function Board() {
-  const params = useSearchParams();
-  const router = useRouter();
+  const initialStage = useQueryParam("stage");
+  const startNew = !!useQueryParam("new");
   const [archived, setArchived] = useState(false);
   const { data, mutate } = useApi<{ videos: Video[]; pipeline: Pipeline; hasAi: boolean }>(`/api/videos${archived ? "?archived=1" : ""}`);
   const [q, setQ] = useState("");
   const [format, setFormat] = useState<"all" | "short" | "long">("all");
-  const [phoneStage, setPhoneStage] = useState<Stage>((params.get("stage") as Stage) || "idea");
-  const [newIn, setNewIn] = useState<Stage | null>(params.get("new") ? "idea" : null);
+  const [stageChoice, setPhoneStage] = useState<Stage | null>(null);
+  const phoneStage: Stage = stageChoice ?? ((initialStage as Stage) || "idea");
+  const [newChoice, setNewIn] = useState<Stage | null | undefined>(undefined);
+  const newIn = newChoice === undefined ? (startNew ? "idea" : null) : newChoice;
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [showPosted, setShowPosted] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [expanded, setExpanded] = useState<Set<Stage>>(new Set());
+  const CAP = 20;
+  // Only the layout on screen is drawn: the whole line on wide screens, one stage on phones.
+  const wide = useMedia("(min-width: 768px)");
+  const now = useNow();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -50,7 +58,7 @@ export function Board() {
 
   const videos = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return (data?.videos ?? []).filter((v) => (format === "all" || v.format === format) && (!term || v.title.toLowerCase().includes(term) || v.script.toLowerCase().includes(term)));
+    return (data?.videos ?? []).filter((v) => (format === "all" || v.format === format) && (!term || v.title.toLowerCase().includes(term)));
   }, [data, q, format]);
 
   async function action(v: Video, a: CardAction) {
@@ -117,6 +125,7 @@ export function Board() {
         <VideoCard
           key={v.id}
           video={v}
+          now={now}
           onAction={(a) => void action(v, a)}
           draggable={!phone && !archived}
           dimmed={dragging === v.id}
@@ -150,14 +159,14 @@ export function Board() {
         className={cn("flex min-w-0 flex-col rounded-[18px] transition-colors", !phone && "min-h-[50vh] bg-[color-mix(in_srgb,var(--foreground)_3.5%,transparent)] p-2", over === stage && "bg-[color-mix(in_srgb,var(--primary)_9%,transparent)] ring-2 ring-primary/40")}
       >
         {!phone && (
-          <header className="flex items-center gap-2 px-1.5 pt-1 pb-2.5">
+          <header className="flex min-w-0 items-center gap-1.5 px-1.5 pt-1 pb-2.5">
             <StageDot stage={stage} />
             <span className="text-[14px] font-semibold">{s.name}</span>
             <span className="text-[13px] text-muted-foreground tabular">{working.length}</span>
-            {p?.bottleneck === stage && <span className="rounded-full bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-warning">Bottleneck</span>}
+            {p?.bottleneck === stage && <span className="min-w-0 truncate rounded-full bg-[color-mix(in_srgb,var(--warning)_14%,transparent)] px-1.5 py-0.5 text-[10px] font-semibold text-warning" title="Most waiting here">Bottleneck</span>}
             <div className="flex-1" />
             {!archived && (
-              <Button size="icon-xs" variant="ghost" aria-label={`Add to ${s.name}`} title={`Add to ${s.name}`} onClick={() => setNewIn(stage)}>
+              <Button size="icon-xs" variant="ghost" className="shrink-0" aria-label={`Add to ${s.name}`} title={`Add to ${s.name}`} onClick={() => setNewIn(stage)}>
                 <Plus />
               </Button>
             )}
@@ -169,7 +178,12 @@ export function Board() {
               <Plus className="size-4" /> New idea
             </button>
           )}
-          {cards(working)}
+          {cards(expanded.has(stage) ? working : working.slice(0, CAP))}
+          {working.length > CAP && !expanded.has(stage) && (
+            <Button variant="ghost" size="sm" onClick={() => setExpanded((e) => new Set(e).add(stage))}>
+              Show {working.length - CAP} more
+            </Button>
+          )}
           {!working.length && !ready.length && !posted.length && (
             <p className="px-2 py-6 text-center text-[13px] text-muted-foreground">
               {archived ? "Nothing archived here." : stage === "idea" ? "Ideas you add, or ones from Feed, land here." : "Nothing here yet."}
@@ -247,7 +261,8 @@ export function Board() {
       </div>
 
       {/* Phones: one stage at a time */}
-      <div className="md:hidden">
+      {!wide && (
+      <div>
         <div className="no-scrollbar -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4">
           {STAGES.map((s) => {
             const n = lane(s.id).working.length;
@@ -256,7 +271,8 @@ export function Board() {
                 key={s.id}
                 onClick={() => {
                   setPhoneStage(s.id);
-                  router.replace(`/videos?stage=${s.id}`, { scroll: false });
+                  // Remember the stage in the address without asking the server for anything.
+                  window.history.replaceState(null, "", `/videos?stage=${s.id}`);
                 }}
                 className={cn("flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-medium", phoneStage === s.id ? "bg-foreground text-background" : "bg-secondary")}
               >
@@ -269,11 +285,14 @@ export function Board() {
         </div>
         {column(phoneStage, true)}
       </div>
+      )}
 
       {/* Wide screens: the whole line */}
-      <div className="hidden gap-3 md:grid md:grid-cols-5" onDragEnd={() => { setDragging(null); setOver(null); }}>
-        {STAGES.map((s) => column(s.id))}
-      </div>
+      {wide && (
+        <div className="grid grid-cols-5 gap-3" onDragEnd={() => { setDragging(null); setOver(null); }}>
+          {STAGES.map((s) => column(s.id))}
+        </div>
+      )}
 
       <NewVideoDialog open={!!newIn} onOpenChange={(o) => !o && setNewIn(null)} stage={newIn ?? "idea"} onCreated={() => mutate()} />
     </div>

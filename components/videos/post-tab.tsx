@@ -15,6 +15,13 @@ export function PostTab({ detail, refresh }: { detail: Detail; refresh: () => vo
   const v = detail.video;
   const [post, setPost] = useState<PostPackage>(v.post);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Text changed elsewhere (an agent) replaces what's here, unless you're typing.
+  const [seen, setSeen] = useState(v.post);
+  const [typing, setTyping] = useState(false);
+  if (v.post !== seen) {
+    setSeen(v.post);
+    if (!typing) setPost(v.post);
+  }
   const [thumbBusy, setThumbBusy] = useState(false);
   const thumbInput = useRef<HTMLInputElement>(null);
   const targets = POST_TARGETS[v.format];
@@ -23,8 +30,10 @@ export function PostTab({ detail, refresh }: { detail: Detail; refresh: () => vo
   const save = (target: string, patch: PostPackage[string]) => {
     const next = { ...post, [target]: { ...post[target], ...patch, fields: { ...post[target]?.fields, ...patch.fields } } };
     setPost(next);
+    setTyping(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      setTyping(false);
       void act(() => request(`/api/videos/${v.id}`, { method: "PATCH", body: { post: { [target]: next[target] } } }));
     }, 600);
   };

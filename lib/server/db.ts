@@ -1,6 +1,6 @@
 // One SQLite file holds everything except media. Node's built-in driver, so
 // there is nothing native to compile and the Docker image stays small.
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type StatementSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -214,11 +214,19 @@ export function db(): DatabaseSync {
 
 type Param = string | number | null | bigint | Uint8Array;
 type Row = Record<string, unknown>;
-export const all = <T = Row>(sql: string, ...params: Param[]) =>
-  db().prepare(sql).all(...params) as T[];
-export const get = <T = Row>(sql: string, ...params: Param[]) =>
-  db().prepare(sql).get(...params) as T | undefined;
-export const run = (sql: string, ...params: Param[]) => db().prepare(sql).run(...params);
+// Each query is compiled once and reused.
+const statements = new Map<string, StatementSync>();
+function stmt(sql: string) {
+  let s = statements.get(sql);
+  if (!s) {
+    s = db().prepare(sql);
+    statements.set(sql, s);
+  }
+  return s;
+}
+export const all = <T = Row>(sql: string, ...params: Param[]) => stmt(sql).all(...params) as T[];
+export const get = <T = Row>(sql: string, ...params: Param[]) => stmt(sql).get(...params) as T | undefined;
+export const run = (sql: string, ...params: Param[]) => stmt(sql).run(...params);
 
 export function tx<T>(fn: () => T): T {
   const d = db();

@@ -149,6 +149,24 @@ export function standing(r: PostRow, usual: Map<string, number>, now: number) {
   return { ratio: r.views / (base * share), tooEarly: false };
 }
 
+/**
+ * Every feed post with its creator's usual, computed once and reused until a
+ * post or creator changes. Feed, Home and the agent tools all read this.
+ */
+let snapshot: { key: string; at: number; rows: PostRow[]; usual: Map<string, number>; creators: Map<string, CreatorRow> } | null = null;
+function feedSnapshot(now: number) {
+  const mark = get<{ n: number; u: number | null; c: number; cu: number | null }>(
+    "SELECT (SELECT COUNT(*) FROM posts WHERE source = 'feed') AS n, (SELECT MAX(updated_at) FROM posts WHERE source = 'feed') AS u, (SELECT COUNT(*) FROM creators) AS c, (SELECT MAX(COALESCE(checked_at, created_at)) FROM creators) AS cu",
+  )!;
+  const key = `${mark.n}:${mark.u}:${mark.c}:${mark.cu}`;
+  // Ages change with time, so the usual is recomputed at least every 10 minutes.
+  if (!snapshot || snapshot.key !== key || now - snapshot.at > 600_000) {
+    const rows = all<PostRow>("SELECT * FROM posts WHERE source = 'feed'");
+    snapshot = { key, at: now, rows, usual: baselines(rows, now), creators: new Map(all<CreatorRow>("SELECT * FROM creators").map((c) => [c.id, c])) };
+  }
+  return snapshot;
+}
+
 export const thumbOf = (r: { thumb_key: string | null; thumbnail_url: string | null }) =>
   r.thumb_key ? `/api/files/${r.thumb_key}` : r.thumbnail_url;
 
@@ -163,9 +181,7 @@ export type FeedQuery = {
 
 export function feedPosts(query: FeedQuery = {}): FeedPost[] {
   const now = Date.now();
-  const rows = all<PostRow>("SELECT * FROM posts WHERE source = 'feed'");
-  const usual = baselines(rows, now);
-  const creators = new Map(all<CreatorRow>("SELECT * FROM creators").map((c) => [c.id, c]));
+  const { rows, usual, creators } = feedSnapshot(now);
   const days = query.days ?? 30;
   const q = query.q?.trim().toLowerCase();
   let out = rows

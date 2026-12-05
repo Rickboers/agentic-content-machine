@@ -1,8 +1,7 @@
 "use client";
 import { Flame, KeyRound, Loader2, Plus, RefreshCw, Search, Users, X } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PlatformIcon } from "@/components/platform-icon";
 import { PageHeader } from "@/components/shell/app-shell";
@@ -14,16 +13,18 @@ import { act, request, useApi } from "@/lib/client";
 import { compact, percent, relative } from "@/lib/format";
 import type { Creator, FeedPost, Platform } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useQueryParam } from "@/lib/use-query";
 import { CreatorsSheet } from "./creators-sheet";
 
 type Sort = "latest" | "ratio" | "views" | "engagement";
-type FeedData = { posts: FeedPost[]; top: FeedPost[]; creators: Creator[] };
+type FeedData = { posts: FeedPost[]; top: FeedPost[]; creators: Creator[]; hasKey: boolean };
 
-export function Feed({ hasKey }: { hasKey: boolean }) {
-  const params = useSearchParams();
+export function Feed() {
+  const initialSort = useQueryParam("sort");
   const [days, setDays] = useState("30");
   const [platform, setPlatform] = useState<Platform | "all">("all");
-  const [sort, setSort] = useState<Sort>((params.get("sort") as Sort) || "latest");
+  const [sortChoice, setSort] = useState<Sort | null>(null);
+  const sort: Sort = sortChoice ?? ((initialSort as Sort) || "latest");
   const [q, setQ] = useState("");
   const [creatorsOpen, setCreatorsOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -60,7 +61,7 @@ export function Feed({ hasKey }: { hasKey: boolean }) {
         </Button>
       </PageHeader>
 
-      {!hasKey && (
+      {data && !data.hasKey && (
         <Link href="/settings#keys" className="panel mb-4 flex items-center gap-3 p-4">
           <span className="flex size-10 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--stage-film)_15%,transparent)] text-[var(--stage-film)]">
             <KeyRound className="size-5" />
@@ -161,14 +162,35 @@ export function Feed({ hasKey }: { hasKey: boolean }) {
               {data.creators.some((c) => !c.checkedAt) ? "Reading their posts…" : "No posts in this period. Try a longer one."}
             </p>
           )}
-          <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {data?.posts.map((p) => <PostCard key={p.id} post={p} onIdea={toIdea} />)}
-          </div>
+          <PostGrid key={url} posts={data?.posts ?? []} onIdea={toIdea} />
         </>
       )}
 
       <CreatorsSheet open={creatorsOpen} onOpenChange={setCreatorsOpen} creators={data?.creators ?? []} onChange={() => mutate()} />
     </div>
+  );
+}
+
+/** Draws the first cards at once and the rest as you scroll to them. */
+function PostGrid({ posts, onIdea }: { posts: FeedPost[]; onIdea: (p: FeedPost) => void }) {
+  const [shown, setShown] = useState(16);
+  const more = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = more.current;
+    if (!el) return;
+    const io = new IntersectionObserver((e) => e[0].isIntersecting && setShown((n) => n + 24), { rootMargin: "800px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [shown, posts.length]);
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {posts.slice(0, shown).map((p) => (
+          <PostCard key={p.id} post={p} onIdea={onIdea} />
+        ))}
+      </div>
+      {shown < posts.length && <div ref={more} className="h-10" />}
+    </>
   );
 }
 

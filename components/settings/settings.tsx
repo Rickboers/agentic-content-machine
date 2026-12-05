@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { act, request, useApi } from "@/lib/client";
+import { act, clearSavedData, request, useApi } from "@/lib/client";
 import { relative } from "@/lib/format";
 import { disablePush, enablePush, pushEnabledHere, pushSupport } from "@/lib/push-client";
 import type { Settings as S } from "@/lib/types";
@@ -25,6 +25,7 @@ type Data = {
 
 export function Settings() {
   const { data, mutate } = useApi<Data>("/api/settings");
+  const [zones, setZones] = useState(false);
   if (!data) return <div className="py-20" />;
   const s = data.settings;
   const patch = async (p: Partial<S>) => {
@@ -53,12 +54,15 @@ export function Settings() {
             </SelectContent>
           </Select>
         </Row>
-        <TextRow label="Time zone" value={s.timezone} onSave={(timezone) => patch({ timezone })} list="timezones" />
-        <datalist id="timezones">
-          {(typeof Intl !== "undefined" && "supportedValuesOf" in Intl ? (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone") : []).map((z) => (
-            <option key={z} value={z} />
-          ))}
-        </datalist>
+        <TextRow label="Time zone" value={s.timezone} onSave={(timezone) => patch({ timezone })} list="timezones" onFocus={() => setZones(true)} />
+        {/* Hundreds of zones: only listed once the field is used. */}
+        {zones && (
+          <datalist id="timezones">
+            {("supportedValuesOf" in Intl ? (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone") : []).map((z) => (
+              <option key={z} value={z} />
+            ))}
+          </datalist>
+        )}
       </Group>
 
       <Group title="About you" foot="Used by the AI for ideas and scripts.">
@@ -173,7 +177,7 @@ function HourRow({ label, value, onChange }: { label: string; value: number; onC
   );
 }
 
-function TextRow({ label, value, onSave, placeholder, list }: { label: string; value: string; onSave: (v: string) => void; placeholder?: string; list?: string }) {
+function TextRow({ label, value, onSave, placeholder, list, onFocus }: { label: string; value: string; onSave: (v: string) => void; placeholder?: string; list?: string; onFocus?: () => void }) {
   const [draft, setV] = useState<string | null>(null);
   const v = draft ?? value;
   return (
@@ -182,6 +186,7 @@ function TextRow({ label, value, onSave, placeholder, list }: { label: string; v
       <Input
         value={v}
         list={list}
+        onFocus={onFocus}
         placeholder={placeholder}
         onChange={(e) => setV(e.target.value)}
         onBlur={() => {
@@ -465,6 +470,7 @@ function SecurityGroup() {
           variant="ghost"
           onClick={async () => {
             await request("/api/auth/logout", { method: "POST" }).catch(() => null);
+            clearSavedData();
             window.location.href = "/login";
           }}
         >

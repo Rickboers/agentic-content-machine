@@ -1,7 +1,7 @@
 "use client";
 import { Archive, ArrowLeft, ArrowRight, CircleCheck, ExternalLink, MoreHorizontal, Package, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Segmented } from "@/components/segmented";
 import { StagePill } from "@/components/stage";
@@ -13,34 +13,45 @@ import { EditTab } from "./edit-tab";
 import { PostTab } from "./post-tab";
 import { ScriptTab } from "./script-tab";
 import { useAutosave } from "./use-autosave";
+import { useQueryParam } from "@/lib/use-query";
 
-export type Detail = { video: Video; scriptVersions: ScriptVersion[]; editVersions: EditVersion[]; comments: Comment[] };
+export type Detail = { video: Video; scriptVersions: ScriptVersion[]; editVersions: EditVersion[]; comments: Comment[]; hasAi?: boolean };
 type Tab = "script" | "edit" | "post";
 
 export function VideoPage({ id }: { id: string }) {
+  const initialTab = useQueryParam("tab");
+  const initialVersion = Number(useQueryParam("v")) || null;
   const router = useRouter();
-  const params = useSearchParams();
   const { data, mutate, error } = useApi<Detail>(`/api/videos/${id}`);
-  const { data: meta } = useApi<{ hasAi: boolean }>("/api/videos", { revalidateOnFocus: false });
   const autosave = useAutosave(id);
   const [titleDraft, setTitle] = useState<string | null>(null);
-  const [tabChoice, setTab] = useState<Tab | null>((params.get("tab") as Tab) || null);
+  const [tabChoice, setTab] = useState<Tab | null>(null);
 
   const v = data?.video;
   const title = titleDraft ?? v?.title ?? "";
   // Opens where the work is: the edit while editing, the post while posting.
-  const tab: Tab | null = tabChoice ?? (v ? (v.stage === "edit" ? "edit" : v.stage === "post" ? "post" : "script") : null);
+  const tab: Tab | null = tabChoice ?? (initialTab as Tab | null) ?? (v ? (v.stage === "edit" ? "edit" : v.stage === "post" ? "post" : "script") : null);
 
   if (error) return <p className="py-20 text-center text-muted-foreground">{error.message}</p>;
   if (!data || !v || !tab) return <div className="py-20" />;
 
   const stageIndex = STAGES.findIndex((s) => s.id === v.stage);
   const nextStage = STAGES[stageIndex + 1];
+  // Changes show at once; the server's answer then confirms them.
+  const now = () => Date.now();
   const status = async (body: Record<string, boolean>) => {
+    const patch: Partial<Video> = {};
+    if (body.ready !== undefined) patch.readyAt = body.ready ? now() : null;
+    if (body.posted !== undefined) patch.postedAt = body.posted ? now() : null;
+    if (body.archived !== undefined) patch.archivedAt = body.archived ? now() : null;
+    if (body.posted || body.ready) patch.stage = "post";
+    mutate({ ...data, video: { ...v, ...patch } }, { revalidate: false });
     await act(() => request(`/api/videos/${id}/status`, { body }));
     mutate();
   };
-  const move = async (to: string) => {
+  const move = async (to: "next" | "back") => {
+    const target = STAGES[stageIndex + (to === "next" ? 1 : -1)];
+    if (target) mutate({ ...data, video: { ...v, stage: target.id, stageChangedAt: now() } }, { revalidate: false });
     await act(() => request(`/api/videos/${id}/move`, { body: { to } }));
     mutate();
   };
@@ -154,7 +165,7 @@ export function VideoPage({ id }: { id: string }) {
           value={tab}
           onChange={(t) => {
             setTab(t);
-            router.replace(`/videos/${id}?tab=${t}`, { scroll: false });
+            window.history.replaceState(null, "", `/videos/${id}?tab=${t}`);
           }}
           options={[
             { value: "script", label: `Script${data.comments.some((c) => c.target === "script" && !c.resolvedAt) ? " •" : ""}` },
@@ -164,8 +175,8 @@ export function VideoPage({ id }: { id: string }) {
         />
       </div>
 
-      {tab === "script" && <ScriptTab detail={data} refresh={mutate} autosave={autosave} hasAi={!!meta?.hasAi} />}
-      {tab === "edit" && <EditTab detail={data} refresh={mutate} initialVersion={Number(params.get("v")) || null} />}
+      {tab === "script" && <ScriptTab detail={data} refresh={mutate} autosave={autosave} hasAi={!!data.hasAi} />}
+      {tab === "edit" && <EditTab detail={data} refresh={mutate} initialVersion={initialVersion ?? null} />}
       {tab === "post" && <PostTab detail={data} refresh={mutate} />}
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
-import useSWR, { type SWRConfiguration } from "swr";
+import { useSyncExternalStore } from "react";
+import useSWR, { useSWRConfig, type Cache, type SWRConfiguration } from "swr";
 import { toast } from "sonner";
 
 export async function request<T = unknown>(url: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -9,6 +10,7 @@ export async function request<T = unknown>(url: string, opts: { method?: string;
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
   if (res.status === 401 && !url.startsWith("/api/auth")) {
+    clearSavedData();
     window.location.href = "/login";
     throw Error("Signed out");
   }
@@ -29,8 +31,69 @@ export async function act<T>(fn: () => Promise<T>, success?: string): Promise<T 
   }
 }
 
+const noop = () => () => {};
+/** False while the page hydrates (the server had no saved data), true after. */
+export const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
+
+/**
+ * Read from the API. Answers are kept on this device, so a page opens at once
+ * with what it showed last time and refreshes in the background.
+ */
 export function useApi<T>(url: string | null, config?: SWRConfiguration<T>) {
-  return useSWR<T>(url, (u: string) => request<T>(u), { revalidateOnFocus: true, keepPreviousData: true, ...config });
+  const hydrated = useHydrated();
+  const swr = useSWR<T>(url, (u: string) => request<T>(u), { revalidateOnFocus: true, keepPreviousData: true, ...config });
+  return hydrated ? swr : { ...swr, data: undefined };
+}
+
+/** Load an answer into the cache ahead of time, unless it's already there. */
+export function usePrefetch() {
+  const { cache, mutate } = useSWRConfig();
+  return (url: string) => {
+    if (cache.get(url)?.data !== undefined) return;
+    void mutate(url, request(url), { revalidate: false }).catch(() => null);
+  };
+}
+
+// --- Saved answers ---
+
+const STORE = "acm-cache-v1";
+// A video's own page is never shown from a saved copy: typing into an old
+// script would overwrite newer text when it autosaves.
+const SKIP = /^\/api\/(notifications|auth|videos\/[^/?]+$)/;
+const MAX_CHARS = 3_000_000;
+
+/** An SWR cache that is saved to this device when the page is hidden. */
+export function savedCache(): Cache {
+  const map = new Map<string, unknown>();
+  if (typeof window === "undefined") return map as Cache;
+  try {
+    for (const [k, v] of JSON.parse(localStorage.getItem(STORE) || "[]") as [string, { data?: unknown }][])
+      if (v && v.data !== undefined) map.set(k, { data: v.data });
+  } catch {}
+  const save = () => {
+    try {
+      const entries = [...map.entries()]
+        .filter(([k, v]) => k.startsWith("/api/") && !SKIP.test(k) && (v as { data?: unknown })?.data !== undefined)
+        .map(([k, v]) => [k, { data: (v as { data: unknown }).data }] as const);
+      let json = JSON.stringify(entries);
+      // Too big: keep the smaller answers, which are most of the pages.
+      if (json.length > MAX_CHARS) {
+        const sized = entries.map((e) => [e, JSON.stringify(e).length] as const).sort((a, b) => a[1] - b[1]);
+        let total = 0;
+        json = JSON.stringify(sized.filter(([, n]) => (total += n) < MAX_CHARS).map(([e]) => e));
+      }
+      localStorage.setItem(STORE, json);
+    } catch {}
+  };
+  window.addEventListener("pagehide", save);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && save());
+  return map as Cache;
+}
+
+export function clearSavedData() {
+  try {
+    localStorage.removeItem(STORE);
+  } catch {}
 }
 
 /** Upload a file through the app, with progress. Returns the finished upload. */
