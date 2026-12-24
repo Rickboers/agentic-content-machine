@@ -7,8 +7,6 @@ import { all } from "./db";
 import { ownPostsByDay } from "./growth";
 import { getSettings, internal } from "./settings";
 
-const DAY = 864e5;
-
 export function postingStatus(now = Date.now()): PostingStatus {
   const s = getSettings();
   const dayOf = (ts: number) => postDay(ts, s.timezone, s.dayStartHour);
@@ -73,5 +71,3 @@ export function postingStatus(now = Date.now()): PostingStatus {
     streak,
   };
 }
-
-export const hoursLeftToday = (status: PostingStatus, now = Date.now()) => Math.max(0, (status.today.resetsAt - now) / (DAY / 24));
