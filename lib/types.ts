@@ -13,12 +13,6 @@ export const stageInfo = (id: Stage) => STAGES.find((s) => s.id === id)!;
 
 export type Format = "short" | "long";
 export type Platform = "instagram" | "tiktok" | "youtube" | "x";
-export const PLATFORMS: { id: Platform; name: string }[] = [
-  { id: "instagram", name: "Instagram" },
-  { id: "tiktok", name: "TikTok" },
-  { id: "youtube", name: "YouTube" },
-  { id: "x", name: "X" },
-];
 
 /** Where a finished video goes, and the text each place needs. */
 export const POST_TARGETS: Record<Format, { id: string; name: string; platform: Platform; fields: { id: string; name: string; long?: boolean }[] }[]> = {
