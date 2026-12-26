@@ -8,6 +8,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { AwsClient } from "aws4fetch";
 import { DATA_DIR } from "./db";
+import { fileName, safeKey } from "./guards";
 import { internal } from "./settings";
 
 const FILES_DIR = path.join(DATA_DIR, "files");
@@ -60,18 +61,9 @@ export async function testS3(c: S3Config) {
 
 export const storageKind = () => (bucket() ? "s3" : "local");
 
-/** Keys are made by the app only: letters, digits, dashes, dots and slashes. */
-export function safeKey(key: string) {
-  if (!/^[\w.\-/]+$/.test(key) || key.includes("..") || key.startsWith("/")) throw Error("Bad file key");
-  return key;
-}
+export { safeKey, fileName };
 const localPath = (key: string) => path.join(FILES_DIR, safeKey(key));
 const objectUrl = (key: string) => `${bucket()!.base}/${safeKey(key).split("/").map(encodeURIComponent).join("/")}`;
-
-export function fileName(name: string) {
-  const clean = name.normalize("NFKD").replace(/[^\w.\-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
-  return (clean || "file").slice(-80);
-}
 
 /** Save a stream or buffer under a key. */
 export async function putFile(key: string, data: ReadableStream<Uint8Array> | Buffer, contentType: string, size?: number) {
