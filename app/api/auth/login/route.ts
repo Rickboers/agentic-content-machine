@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { COOKIE, allowAttempt, checkPassword, cookieOptions, createSession } from "@/lib/server/auth";
+import { allowAttempt, checkPassword, setSessionCookie } from "@/lib/server/auth";
 import { api, body } from "@/lib/server/api";
 
 export const POST = api(async (req: NextRequest) => {
@@ -8,6 +8,5 @@ export const POST = api(async (req: NextRequest) => {
   const { password } = await body<{ password?: string }>(req);
   if (!password || !checkPassword(password)) return NextResponse.json({ error: "That password isn't right." }, { status: 401 });
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(COOKIE, createSession(req.headers.get("user-agent")), cookieOptions(req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https"));
-  return res;
+  return setSessionCookie(req, res);
 }, { public: true });

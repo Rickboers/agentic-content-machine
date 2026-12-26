@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { api, body, ownerOnly } from "@/lib/server/api";
-import { COOKIE, checkPassword, cookieOptions, createSession, endAllSessions, passwordless, setPassword, skipPassword } from "@/lib/server/auth";
+import { checkPassword, endAllSessions, passwordless, setPassword, setSessionCookie, skipPassword } from "@/lib/server/auth";
 import { internal } from "@/lib/server/settings";
 
 // Set, change or remove the password. Any change signs out every other device.
@@ -19,6 +19,5 @@ export const POST = api(async (req, { who }) => {
   else return NextResponse.json({ error: "Give a new password." }, { status: 400 });
   endAllSessions();
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(COOKIE, createSession(req.headers.get("user-agent")), cookieOptions(req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https"));
-  return res;
+  return setSessionCookie(req, res);
 });
