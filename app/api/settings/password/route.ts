@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { NextResponse } from "next/server";
-import { api, body } from "@/lib/server/api";
+import { api, body, ownerOnly } from "@/lib/server/api";
 import { COOKIE, checkPassword, cookieOptions, createSession, endAllSessions, passwordless, setPassword, skipPassword } from "@/lib/server/auth";
 import { internal } from "@/lib/server/settings";
 
 // Set, change or remove the password. Any change signs out every other device.
 export const POST = api(async (req, { who }) => {
-  if (who !== "owner") return NextResponse.json({ error: "Only the owner can change the password." }, { status: 403 });
+  ownerOnly(who);
   const p = z
     .object({ current: z.string().optional(), next: z.string().min(8, "Use at least 8 characters.").optional(), remove: z.boolean().optional() })
     .parse(await body(req));

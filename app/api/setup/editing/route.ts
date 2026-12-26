@@ -1,4 +1,4 @@
-import { api, appUrl } from "@/lib/server/api";
+import { api, appUrl, ownerOnly } from "@/lib/server/api";
 import { newAgentToken } from "@/lib/server/auth";
 import { internal } from "@/lib/server/settings";
 import { EDITING_AGENTS_MD } from "@/lib/editing-agents";
@@ -8,7 +8,7 @@ import { EDITING_AGENTS_MD } from "@/lib/editing-agents";
 // time, replacing the last "Editing folder" token), plus a terminal command
 // that writes both. Owner only, since it makes a token.
 export const POST = api((req, { who }) => {
-  if (who !== "owner") return Response.json({ error: "Only the owner can set this up." }, { status: 403 });
+  ownerOnly(who);
   const url = `${appUrl(req)}/api/mcp`;
   const token = newAgentToken("Editing folder");
   const mcpJson = `${JSON.stringify({ mcpServers: { "content-machine": { type: "http", url, headers: { Authorization: `Bearer ${token}` } } } }, null, 2)}\n`;
