@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { COOKIE, allowAttempt, cookieOptions, createSession, hasOwner, setPassword, skipPassword } from "@/lib/server/auth";
+import { allowAttempt, hasOwner, setPassword, setSessionCookie, skipPassword } from "@/lib/server/auth";
 import { api, bad, body } from "@/lib/server/api";
 
 // First run only: choose the owner password, or skip it for use on this
@@ -19,6 +19,5 @@ export const POST = api(async (req: NextRequest) => {
     setPassword(password);
   }
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(COOKIE, createSession(req.headers.get("user-agent")), cookieOptions(req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https"));
-  return res;
+  return setSessionCookie(req, res);
 }, { public: true });

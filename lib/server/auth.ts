@@ -2,6 +2,7 @@
 // agents use a separate bearer token made in Settings.
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import type { NextRequest, NextResponse } from "next/server";
 import { get, run } from "./db";
 import { internal } from "./settings";
 
@@ -84,6 +85,13 @@ export function cookieOptions(secure: boolean) {
     path: "/",
     maxAge: COOKIE_DAYS * 24 * 3600,
   };
+}
+
+/** Give the response a fresh sign-in cookie, secure when the request came over https. */
+export function setSessionCookie(req: NextRequest, res: NextResponse) {
+  const secure = req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
+  res.cookies.set(COOKIE, createSession(req.headers.get("user-agent")), cookieOptions(secure));
+  return res;
 }
 
 /** Is the page being rendered for the signed-in owner? */
