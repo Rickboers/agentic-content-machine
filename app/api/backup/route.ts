@@ -1,12 +1,12 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { backup } from "node:sqlite";
-import { api } from "@/lib/server/api";
+import { api, ownerOnly } from "@/lib/server/api";
 import { DATA_DIR, db } from "@/lib/server/db";
 
 // A consistent copy of the database (media files are not included).
 export const GET = api(async (_req, { who }) => {
-  if (who !== "owner") return Response.json({ error: "Only the owner can download backups." }, { status: 403 });
+  ownerOnly(who);
   const file = path.join(DATA_DIR, `backup-${Date.now()}.db`);
   await backup(db(), file);
   const data = await fs.readFile(file);
